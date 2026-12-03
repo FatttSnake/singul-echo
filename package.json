@@ -1,0 +1,51 @@
+{
+    "name": "singul-echo",
+    "type": "module",
+    "version": "0.0.1",
+    "engines": {
+        "node": ">=22.23.4"
+    },
+    "scripts": {
+        "dev": "astro dev",
+        "dev-host": "astro dev --host 0.0.0.0",
+        "build": "astro build",
+        "build-test": "cross-env NODE_ENV=development astro build --mode development",
+        "build-dev": "cross-env NODE_ENV=development astro build --mode development",
+        "clean": "rimraf dist .eslintrc-auto-import.json auto-imports.d.ts",
+        "lint": "eslint src --ext ts,tsx --report-unused-disable-directives --max-warnings 0",
+        "format": "prettier --write src/",
+        "preview": "astro preview",
+        "astro": "astro"
+    },
+    "dependencies": {
+        "astro": "^7.4.14",
+        "react": "^19.3.1",
+        "react-dom": "^19.3.1"
+    },
+    "devDependencies": {
+        "@astrojs/mdx": "^8.1.6",
+        "@astrojs/react": "^7.1.9",
+        "@astrojs/rss": "^4.0.20",
+        "@astrojs/sitemap": "^3.7.7",
+        "@eslint/js": "^10.0.1",
+        "@iconify-json/fa": "^1.2.2",
+        "@svgr/core": "^8.1.0",
+        "@svgr/plugin-jsx": "^8.1.0",
+        "@types/node": "^26.6.11",
+        "@types/react": "^19.3.3",
+        "@types/react-dom": "^19.3.0",
+        "cross-env": "^10.1.0",
+        "eslint": "^10.16.0",
+        "eslint-config-prettier": "^10.1.9",
+        "eslint-plugin-astro": "^1.7.0",
+        "eslint-plugin-prettier": "^5.5.7",
+        "globals": "^17.15.0",
+        "prettier": "^3.10.1",
+        "prettier-plugin-astro": "^1.1.2",
+        "sharp": "^0.35.6",
+        "typescript": "^6.0.3",
+        "typescript-eslint": "^8.74.0",
+        "unplugin-auto-import": "^21.1.0",
+        "unplugin-icons": "^24.0.0"
+    }
+}
