@@ -1,63 +1,61 @@
-# Astro Starter Kit: Blog
+# Singul Echo
 
-```sh
-npm create astro@latest -- --template blog
+Personal blog built with [Astro](https://astro.build) and the
+[astro-theme-pure](https://github.com/cworld1/astro-theme-pure) theme.
+
+The existing project toolchain is kept: `unplugin-auto-import`,
+`unplugin-icons`, the `@` alias, ESLint + Prettier, and the original scripts.
+
+## Commands
+
+| Command            | Action                                       |
+| :----------------- | :------------------------------------------- |
+| `npm install`      | Install dependencies                         |
+| `npm run dev`      | Start the dev server at `localhost:4321`     |
+| `npm run dev-host` | Start the dev server on all interfaces       |
+| `npm run build`    | Build the production site to `./dist/`       |
+| `npm run preview`  | Preview the build output locally             |
+| `npm run astro check` | Type-check with `astro check`             |
+| `npm run format`   | Format `src/` with Prettier                  |
+| `npm run lint`     | Lint with ESLint                             |
+| `npm run clean`    | Remove generated build/type files            |
+
+## Where to edit
+
+- `src/site.config.ts` — title, author, header/footer, integrations (search,
+  comments, links, typography, lightbox). Waline comments are **disabled**;
+  point `integ.waline.server` at your own server before enabling.
+- `src/content/blog/` — blog posts (Markdown/MDX).
+- `src/content/docs/` — theme documentation collection.
+- `src/assets/styles/app.css` — theme colors / CSS variables.
+- `uno.config.ts` — UnoCSS presets, theme colors, typography.
+
+## Toolchain notes
+
+- The theme is `astro-pure@1.4.9`, which targets **Astro 6.4.8**. The React /
+  MDX / sitemap integrations are therefore pinned to their Astro 6-compatible
+  versions (`@astrojs/react@5`, `@astrojs/mdx@5.0.4`, `@astrojs/sitemap@3.7.2`),
+  and `vite` is pinned to `7.3.8` so the theme, React plugin and UnoCSS share a
+  single Vite copy.
+- Aliases added for the theme on top of `@/*`:
+  `@/site-config` → `src/site.config.ts` and `@/public/*` → `public/*`.
+
+## UnoCSS class sorting in Prettier
+
+Classes are sorted by [`prettier-plugin-unocss`](https://www.npmjs.com/package/prettier-plugin-unocss)
+— the Prettier counterpart to Tailwind's `prettier-plugin-tailwindcss`. It reads
+`uno.config.ts` and follows the official UnoCSS ordering. It is added to the
+existing `.prettierrc.json` after `prettier-plugin-astro`:
+
+```json
+"plugins": ["prettier-plugin-astro", "prettier-plugin-unocss"]
 ```
 
-> 🧑‍🚀 **Seasoned astronaut?** Delete this file. Have fun!
+`npm run format` applies your project style (4-space, double quotes) **and**
+sorts UnoCSS classes across `src/`.
 
-Features:
+> Requires Node.js >= 22.18 (the project targets >= 22.23.4).
 
-- ✅ Minimal styling (make it your own!)
-- ✅ 100/100 Lighthouse performance
-- ✅ SEO-friendly with canonical URLs and Open Graph data
-- ✅ Sitemap support
-- ✅ RSS Feed support
-- ✅ Markdown & MDX support
+## Credits
 
-## 🚀 Project Structure
-
-Inside of your Astro project, you'll see the following folders and files:
-
-```text
-├── public/
-├── src/
-│   ├── assets/
-│   ├── components/
-│   ├── content/
-│   ├── layouts/
-│   └── pages/
-├── astro.config.ts
-├── README.md
-├── package.json
-└── tsconfig.json
-```
-
-Astro looks for `.astro` or `.md` files in the `src/pages/` directory. Each page is exposed as a route based on its file name.
-
-There's nothing special about `src/components/`, but that's where we like to put any Astro/React/Vue/Svelte/Preact components.
-
-The `src/content/` directory contains "collections" of related Markdown and MDX documents. Use `getCollection()` to retrieve posts from `src/content/blog/`, and type-check your frontmatter using an optional schema. See [Astro's Content Collections docs](https://docs.astro.build/en/guides/content-collections/) to learn more.
-
-Any static assets, like images, can be placed in the `public/` directory.
-
-## 🧞 Commands
-
-All commands are run from the root of the project, from a terminal:
-
-| Command                   | Action                                           |
-| :------------------------ | :----------------------------------------------- |
-| `npm install`             | Installs dependencies                            |
-| `npm run dev`             | Starts local dev server at `localhost:4321`      |
-| `npm run build`           | Build your production site to `./dist/`          |
-| `npm run preview`         | Preview your build locally, before deploying     |
-| `npm run astro ...`       | Run CLI commands like `astro add`, `astro check` |
-| `npm run astro -- --help` | Get help using the Astro CLI                     |
-
-## 👀 Want to learn more?
-
-Check out [our documentation](https://docs.astro.build) or jump into our [Discord server](https://astro.build/chat).
-
-## Credit
-
-This theme is based off of the lovely [Bear Blog](https://github.com/HermanMartinus/bearblog/).
+Theme by [cworld1/astro-theme-pure](https://github.com/cworld1/astro-theme-pure).

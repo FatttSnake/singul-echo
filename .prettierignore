@@ -1,0 +1,11 @@
+node_modules/**
+src/icons/**
+public/scripts/*
+
+# Prettier's md/mdx printer breaks docs MDX:
+# - re-indents JSX components nested in ordered lists (<Steps>/<Tabs>), so they
+#   fall into code blocks and fail to compile
+# - prettier-plugin-astro (>=1.0) reformats ```astro fences and moves trailing
+#   Expressive Code annotations (// [!code --]) onto their own line
+# The upstream astro-theme-pure does not format content MDX either.
+src/content/**/*.mdx

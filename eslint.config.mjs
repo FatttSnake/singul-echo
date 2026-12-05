@@ -1,9 +1,8 @@
-import globals from 'globals'
 import eslintJs from '@eslint/js'
-import tsEslint from 'typescript-eslint'
-
-import eslintPluginPrettierRecommended from 'eslint-plugin-prettier/recommended'
 import eslintPluginAstro from 'eslint-plugin-astro'
+import eslintPluginPrettierRecommended from 'eslint-plugin-prettier/recommended'
+import globals from 'globals'
+import tsEslint from 'typescript-eslint'
 
 const config = {
     name: 'Global config',

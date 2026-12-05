@@ -1,16 +1,48 @@
 {
     "$schema": "https://json.schemastore.org/prettierrc",
-    "plugins": ["prettier-plugin-astro"],
+    "plugins": [
+        "prettier-plugin-astro",
+        "@ianvs/prettier-plugin-sort-imports",
+        "prettier-plugin-unocss"
+    ],
     "semi": false,
     "tabWidth": 4,
     "singleQuote": true,
     "printWidth": 100,
     "trailingComma": "none",
+    "importOrder": [
+        "^(astro$)|^(astro:(.*)$)",
+        "^@astrojs/(.*)$",
+        "<THIRD_PARTY_MODULES>",
+        "",
+        "^astro-pure/(.*)$",
+        "^@/types/(.*)$",
+        "^@/layouts/(.*)$",
+        "^@/pages/(.*)$",
+        "^@/components/(.*)$",
+        "^@/utils$",
+        "^@/utils/(.*)$",
+        "^@/plugins/(.*)$",
+        "^@/assets/(.*)$",
+        "^@/site-config$",
+        "^@/public/(.*)$",
+        "^@/(.*)$",
+        "^virtual:(.*)$",
+        "",
+        "^[./]"
+    ],
+    "importOrderParserPlugins": ["astro", "typescript", "jsx", "decorators-legacy"],
     "overrides": [
         {
             "files": "*.astro",
             "options": {
                 "parser": "astro"
+            }
+        },
+        {
+            "files": "*.md",
+            "options": {
+                "embeddedLanguageFormatting": "off"
             }
         }
     ]
