@@ -2,7 +2,7 @@ import { defineCollection } from 'astro:content'
 import { glob } from 'astro/loaders'
 import { z } from 'astro/zod'
 
-function removeDupsAndLowerCase(array: string[]) {
+const removeDupsAndLowerCase = (array: string[]) => {
     if (!array.length) return array
     const lowercaseItems = array.map((str) => str.toLowerCase())
     const distinctItems = new Set(lowercaseItems)

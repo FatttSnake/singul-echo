@@ -4,11 +4,11 @@ import { visit } from 'unist-util-visit'
 const headingRank = (tag: string) => /^h[1-6]$/.test(tag)
 
 // Add # link to headings
-export default function rehypeAutolinkHeadings({
+const rehypeAutolinkHeadings = ({
     properties = { ariaHidden: 'true', tabIndex: -1 },
     behavior = 'prepend',
     content = { type: 'text', value: '#' } as ElementContent
-} = {}) {
+} = {}) => {
     return (tree: Root) => {
         visit(tree, 'element', (node: Element) => {
             if (headingRank(node.tagName) && node.properties?.id) {
@@ -40,3 +40,5 @@ export default function rehypeAutolinkHeadings({
         })
     }
 }
+
+export default rehypeAutolinkHeadings

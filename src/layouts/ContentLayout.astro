@@ -85,7 +85,7 @@ const { meta, highlightColor, back = '/', ...props } = Astro.props
         })
     }
 
-    function toggleSidebar() {
+    const toggleSidebar = () => {
         if (sidebar && sidebar.classList.contains('show')) {
             sidebar.classList.remove('show')
             sidebarShade.style.display = 'none'

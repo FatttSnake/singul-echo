@@ -28,9 +28,9 @@ export interface TransformerNotationDiffOptions extends MatchAlgorithmOptions {
 /**
  * Use `[!code ++]` and `[!code --]` to mark added and removed lines.
  */
-export function transformerNotationDiff(
+export const transformerNotationDiff = (
     options: TransformerNotationDiffOptions = {}
-): ShikiTransformer {
+): ShikiTransformer => {
     const {
         classLineAdd = 'diff add',
         classLineRemove = 'diff remove',
@@ -71,9 +71,9 @@ export interface TransformerNotationHighlightOptions extends MatchAlgorithmOptio
 /**
  * Allow using `[!code highlight]` notation in code to mark highlighted lines.
  */
-export function transformerNotationHighlight(
+export const transformerNotationHighlight = (
     options: TransformerNotationHighlightOptions = {}
-): ShikiTransformer {
+): ShikiTransformer => {
     const {
         classActiveLine = 'highlighted',
         classActivePre = 'has-highlighted',
@@ -101,22 +101,20 @@ export function transformerNotationHighlight(
  * Useful when you want to write `// [!code` in markdown.
  * If you process `// [\!code ...]` expression, you can get `// [!code ...]` in the output.
  */
-export function transformerRemoveNotationEscape(): ShikiTransformer {
-    return {
-        name: '@shikijs/transformers:remove-notation-escape',
-        code(hast) {
-            function replace(node: ElementContent): void {
-                if (node.type === 'text') {
-                    node.value = node.value.replace('[\\!code', '[!code')
-                } else if ('children' in node) {
-                    for (const child of node.children) {
-                        replace(child)
-                    }
+export const transformerRemoveNotationEscape = (): ShikiTransformer => ({
+    name: '@shikijs/transformers:remove-notation-escape',
+    code(hast) {
+        const replace = (node: ElementContent): void => {
+            if (node.type === 'text') {
+                node.value = node.value.replace('[\\!code', '[!code')
+            } else if ('children' in node) {
+                for (const child of node.children) {
+                    replace(child)
                 }
             }
-
-            replace(hast)
-            return hast
         }
+
+        replace(hast)
+        return hast
     }
-}
+})

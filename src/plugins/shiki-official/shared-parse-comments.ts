@@ -36,11 +36,11 @@ const matchers: [re: RegExp, endOfLine: boolean][] = [
  * @param jsx enable JSX parsing
  * @param matchAlgorithm matching algorithm
  */
-export function parseComments(
+export const parseComments = (
     lines: Element[],
     jsx: boolean,
     matchAlgorithm: MatchAlgorithm
-): ParsedComments {
+): ParsedComments => {
     const out: ParsedComments = []
 
     for (const line of lines) {
@@ -159,7 +159,7 @@ export function parseComments(
     return out
 }
 
-function isValue(element: ElementContent, value: string): boolean {
+const isValue = (element: ElementContent, value: string): boolean => {
     if (element.type !== 'element') return false
     const text = element.children[0]
     if (text.type !== 'text') return false
@@ -171,10 +171,10 @@ function isValue(element: ElementContent, value: string): boolean {
  * @param text text value of comment node
  * @param isLast whether the token is located at the end of line
  */
-function matchToken(
+const matchToken = (
     text: string,
     isLast: boolean
-): [prefix: string, content: string, suffix?: string] | undefined {
+): [prefix: string, content: string, suffix?: string] | undefined => {
     // no leading and trailing spaces allowed for matchers
     // we extract the spaces
     let trimmed = text.trimStart()
@@ -202,7 +202,7 @@ function matchToken(
  *
  * For matchAlgorithm v1
  */
-export function v1ClearEndCommentPrefix(text: string): string {
+export const v1ClearEndCommentPrefix = (text: string): string => {
     const match = text.match(RE_V1_END_COMMENT_PREFIX)
 
     if (match && match[1].trim().length === 0) {
@@ -217,7 +217,7 @@ export function v1ClearEndCommentPrefix(text: string): string {
  *
  * For matchAlgorithm v3
  */
-export function v3ClearEndCommentPrefix(text: string): string {
+export const v3ClearEndCommentPrefix = (text: string): string => {
     const match = text.match(RE_V3_END_COMMENT_PREFIX)
 
     if (match && match[1].trim().length === 0) {

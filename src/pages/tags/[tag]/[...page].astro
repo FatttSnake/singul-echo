@@ -10,7 +10,7 @@ import config from '@/site-config'
 
 export const prerender = true
 
-export const getStaticPaths: GetStaticPaths = async ({ paginate }) => {
+export const getStaticPaths = (async ({ paginate }) => {
     const allPosts = await getBlogCollection()
     const allPostsByDate = sortMDByDate(allPosts)
     const uniqueTags = getUniqueTags(allPostsByDate)
@@ -22,7 +22,7 @@ export const getStaticPaths: GetStaticPaths = async ({ paginate }) => {
             params: { tag }
         })
     })
-}
+}) satisfies GetStaticPaths
 
 interface Props {
     page: Page<CollectionEntry<'blog'>>

@@ -19,9 +19,8 @@ interface Props {
 
 const { class: className, title, tools, ...props } = Astro.props
 
-function isImageMetadata(obj: unknown): obj is ImageMetadata {
-    return typeof obj === 'object' && obj !== null && 'src' in obj
-}
+const isImageMetadata = (obj: unknown): obj is ImageMetadata =>
+    typeof obj === 'object' && obj !== null && 'src' in obj
 ---
 
 <div

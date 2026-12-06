@@ -18,14 +18,12 @@ export interface TransformerNotationMapOptions extends MatchAlgorithmOptions {
     classActiveCode?: string
 }
 
-function escapeRegExp(str: string): string {
-    return str.replace(RE_ESCAPE_SPECIAL, '\\$&')
-}
+const escapeRegExp = (str: string): string => str.replace(RE_ESCAPE_SPECIAL, '\\$&')
 
-export function transformerNotationMap(
+export const transformerNotationMap = (
     options: TransformerNotationMapOptions = {},
     name = '@shikijs/transformers:notation-map'
-): ShikiTransformer {
+): ShikiTransformer => {
     const { classMap = {}, classActivePre = undefined, classActiveCode = undefined } = options
 
     return createCommentNotationTransformer(

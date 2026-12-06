@@ -1,8 +1,8 @@
 import { h } from 'hastscript'
 import type { ShikiTransformer } from 'shiki'
 
-function parseMetaString(str = '') {
-    return Object.fromEntries(
+const parseMetaString = (str = '') =>
+    Object.fromEntries(
         str.split(' ').reduce(
             (acc: [string, string | true][], cur) => {
                 const matched = cur.match(/(.+)?=("(.+)"|'(.+)')$/)
@@ -15,7 +15,6 @@ function parseMetaString(str = '') {
             [] as [string, string | true][]
         )
     )
-}
 
 // Nest a div in the outer layer
 export const updateStyle = (): ShikiTransformer => {

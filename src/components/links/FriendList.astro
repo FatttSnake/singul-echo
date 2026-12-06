@@ -22,11 +22,10 @@ interface FriendList {
     link_list: Friend[]
 }
 
-function shuffle(arr: Friend[]) {
-    return arr.sort(() => {
+const shuffle = (arr: Friend[]) =>
+    arr.sort(() => {
         return Math.random() - 0.5
     })
-}
 
 interface Props {
     title?: string

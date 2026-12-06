@@ -16,7 +16,7 @@ export interface MatchAlgorithmOptions {
     matchAlgorithm?: MatchAlgorithm
 }
 
-export function createCommentNotationTransformer(
+export const createCommentNotationTransformer = (
     name: string,
     regex: RegExp,
     onMatch: (
@@ -28,7 +28,7 @@ export function createCommentNotationTransformer(
         index: number
     ) => boolean,
     matchAlgorithm: MatchAlgorithm | undefined
-): ShikiTransformer {
+): ShikiTransformer => {
     matchAlgorithm ??= 'v3'
 
     return {
@@ -37,7 +37,7 @@ export function createCommentNotationTransformer(
             const lines = code.children.filter((i) => i.type === 'element')
             const linesToRemove: (Element | Text)[] = []
 
-            code.data ??= {} as any
+            code.data ??= {} as never
             const data = code.data as {
                 _shiki_notation?: ParsedComments
             }

@@ -19,7 +19,7 @@ const imagesGlob = import.meta.glob<{ default: ImageMetadata }>(
 
 const renderContent = async (post: CollectionEntry<'blog'>, site: URL) => {
     // Replace image links with the correct path
-    function remarkReplaceImageLink() {
+    const remarkReplaceImageLink = () => {
         /**
          * @param {Root} tree
          */
