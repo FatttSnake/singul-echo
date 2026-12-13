@@ -5,43 +5,145 @@ import Substats from '@/components/about/Substats.astro'
 import ToolSection from '@/components/about/ToolSection.astro'
 
 const headings = [
-    { depth: 2, slug: 'hobbies', text: 'Hobbies' },
-    { depth: 2, slug: 'tools', text: 'Tools' },
-    { depth: 2, slug: 'social-networks', text: 'Social Networks' },
-    { depth: 2, slug: 'gossips', text: 'Gossips' },
-    { depth: 2, slug: 'about-blog', text: 'About Blog' }
+    { depth: 2, slug: 'tools', text: '工具们' },
+    { depth: 3, slug: 'tools-productivity', text: 'Productivity' },
+    { depth: 3, slug: 'tools-development', text: 'Development' },
+    { depth: 3, slug: 'tools-design', text: 'Design' },
+    { depth: 3, slug: 'tools-ai', text: 'AI' },
+    { depth: 3, slug: 'tools-environment', text: 'Environment' },
+    { depth: 2, slug: 'social-networks', text: '社交网络' },
+    { depth: 2, slug: 'about-blog', text: '关于此博客' },
+    { depth: 3, slug: 'milestone', text: '里程碑' },
+    { depth: 3, slug: 'support', text: '技术支持' }
 ]
 ---
 
-<PageLayout title="About" {headings} comment>
+<PageLayout title="关于" {headings} comment>
     <p>Developer / Designer</p>
     <p>
-        Lorem ipsum dolor sit amet, vidit suscipit at mei. Quem denique mea id. Usu ei regione
-        indoctum dissentiunt, cu meliore fuisset mei, vel quod voluptua ne. Ex dicat impedit mel, at
-        eum oratio possit voluptatum.
+        我是一名全栈开发者💻，致力于打造更多实用应用，惠及更多人✨。我按照产品级标准精心打磨每一款软件🛠️，使其更高效⚡、更易用🤝、更具美感🎨。我热爱开源🔓，也深深感激开源社区🌐中所有先驱者们🚀所作出的贡献。
     </p>
+    <p>第二故乡：Minecraft</p>
     <p>
-        Motto: Stay hungry, Stay foolish.{' '}
-        <Spoiler>这里可以夹私货，比如为什么要演奏春日影！</Spoiler>
+        <Spoiler>Hi, 你来啦！</Spoiler>
     </p>
-    <Button title="Sponsor Me" class="w-fit" href="/projects#sponsorship" variant="ahead" />
-
-    {/* general-talk */}
-    <h2 id="hobbies">Hobbies</h2>
-    <ul>
-        <li>Lorem ipsum dolor sit amet, vidit suscipit at mei.</li>
-        <li>
-            Quem denique mea id. Usu ei regione indoctum dissentiunt, cu meliore fuisset mei, vel
-            quod voluptua ne.
-        </li>
-        <li>Ex dicat impedit mel, at eum oratio possit voluptatum.</li>
-        <li>Impetus fuisset ullamcorper pri cu, his posse iisque ad, aliquam honestatis usu id.</li>
-    </ul>
+    <Button title="拉点赞助" class="w-fit" href="/projects#sponsorship" variant="ahead" />
 
     {/* tools */}
-    <h2 id="tools">Tools</h2>
-    <p>Current support tools as follow:</p>
+    <h2 id="tools">工具们</h2>
+    <p>以下是我用着顺手的一些工具，你也可以尝试下：</p>
     <ToolSection
+        id="tools-productivity"
+        class="mb-5"
+        title="Productivity"
+        tools={[
+            {
+                name: 'Edge',
+                description: 'Browser',
+                href: 'https://explore.microsoft.com',
+                icon: import('@/assets/tools/edge.svg?raw')
+            },
+            {
+                name: 'Obsidian',
+                description: 'Note Taking',
+                href: 'https://obsidian.md',
+                icon: import('@/assets/tools/obsidian.svg?raw')
+            },
+            {
+                name: 'Tailscale',
+                description: 'VPN',
+                href: 'https://tailscale.com',
+                icon: import('@/assets/tools/tailsacle.svg?raw')
+            },
+            {
+                name: 'Synergy',
+                description: 'Multi-control',
+                href: 'https://symless.com/synergy',
+                icon: import('@/assets/tools/synergy.svg?raw')
+            },
+            {
+                name: 'OBS Studio',
+                description: 'Record screen',
+                href: 'https://obsproject.com',
+                icon: import('@/assets/tools/obs.svg?raw')
+            },
+            {
+                name: 'PowerToys',
+                description: 'Utilities',
+                href: 'https://github.com/microsoft/powertoys',
+                icon: import('@/assets/tools/powertoys.svg?raw')
+            }
+        ]}
+    />
+    <ToolSection
+        id="tools-development"
+        class="mb-5"
+        title="Development"
+        tools={[
+            {
+                name: 'IntelliJ IDEA',
+                description: 'IDE',
+                href: 'https://www.jetbrains.com/idea',
+                icon: import('@/assets/tools/idea.svg?raw')
+            },
+            {
+                name: 'WebStorm',
+                description: 'IDE',
+                href: 'https://www.jetbrains.com/webstorm',
+                icon: import('@/assets/tools/webstorm.svg?raw')
+            },
+            {
+                name: 'DataGrip',
+                description: 'IDE',
+                href: 'https://www.jetbrains.com/datagrip',
+                icon: import('@/assets/tools/datagrip.svg?raw')
+            },
+            {
+                name: 'Sublime Text',
+                description: 'Text Editor',
+                href: 'https://www.sublimetext.com',
+                icon: import('@/assets/tools/sublime.svg?raw')
+            },
+            {
+                name: 'Tabby',
+                description: 'Terminal',
+                href: 'https://tabby.sh',
+                icon: import('@/assets/tools/tabby.svg?raw')
+            },
+            {
+                name: 'Gpg4win',
+                description: 'Encryption Suite',
+                href: 'https://gpg4win.org',
+                icon: import('@/assets/tools/gpg4win.svg?raw')
+            },
+            {
+                name: 'Bitvise SSH Client',
+                description: 'SFTP Client',
+                href: 'https://bitvise.com/ssh-client-download',
+                icon: import('@/assets/tools/bitvise.svg?raw')
+            },
+            {
+                name: 'Postman',
+                description: 'API Client',
+                href: 'https://www.postman.com',
+                icon: import('@/assets/tools/postman.svg?raw')
+            },
+            {
+                name: 'Fiddler Classic',
+                description: 'Web Debugger',
+                href: 'https://www.telerik.com/fiddler/fiddler-classic',
+                icon: import('@/assets/tools/fiddler.svg?raw')
+            },
+            {
+                name: 'Reqable',
+                description: 'Web Debugger',
+                href: 'https://reqable.com',
+                icon: import('@/assets/tools/reqable.svg?raw')
+            }
+        ]}
+    />
+    <ToolSection
+        id="tools-design"
         class="mb-5"
         title="Design"
         tools={[
@@ -58,180 +160,154 @@ const headings = [
                 icon: import('@/assets/tools/illustrator.svg?raw')
             },
             {
-                name: 'After Effects',
-                description: 'Motion Graphics',
-                href: 'https://www.adobe.com/products/aftereffects',
-                icon: import('@/assets/tools/aftereffects.svg?raw')
-            },
-            {
                 name: 'Premiere Pro',
                 description: 'Video Editing',
                 href: 'https://www.adobe.com/products/premiere',
                 icon: import('@/assets/tools/premiere.svg?raw')
+            },
+            {
+                name: 'MasterGo',
+                description: 'UI Design',
+                href: 'https://mastergo.com',
+                icon: import('@/assets/tools/mastergo.svg?raw')
             }
         ]}
     />
     <ToolSection
+        id="tools-ai"
         class="mb-5"
-        title="Productivity"
+        title="AI"
         tools={[
             {
-                name: 'Chrome',
-                description: 'Browser',
-                href: 'https://www.google.com/chrome/',
-                icon: import('@/assets/tools/chrome.svg?raw')
+                name: 'DeepSeek',
+                description: 'AI Assistant',
+                href: 'https://www.deepseek.com',
+                icon: import('@/assets/tools/deepseek.svg?raw')
             },
             {
-                name: 'Firefox',
-                description: 'Browser',
-                href: 'https://www.mozilla.org/en-US/firefox',
-                icon: import('@/assets/tools/firefox.svg?raw')
+                name: 'Gemini',
+                description: 'AI Assistant',
+                href: 'https://gemini.google.com',
+                icon: import('@/assets/tools/gemini.svg?raw')
             },
             {
-                name: 'Notion',
-                description: 'Note Taking',
-                href: 'https://www.notion.so/',
-                icon: import('@/assets/tools/notion.svg?raw')
+                name: 'ChatGPT',
+                description: 'AI Assistant',
+                href: 'https://chatgpt.com',
+                icon: import('@/assets/tools/chatgpt.svg?raw'),
+                darkIcon: import('@/assets/tools/darkchatgpt.svg?raw')
             },
             {
-                name: 'Typora',
-                description: 'Markdown Editor',
-                href: 'https://typora.io/',
-                icon: import('@/assets/tools/typora.svg?raw')
+                name: 'Claude Code',
+                description: 'Coding Agent',
+                href: 'https://claude.com/product/claude-code',
+                icon: import('@/assets/tools/claude.svg?raw')
+            },
+            {
+                name: 'DeepSeek Harness',
+                description: 'AI Agent',
+                href: 'https://www.deepseek.com/harness',
+                icon: import('@/assets/tools/deepseek.svg?raw')
+            },
+            {
+                name: 'CC Switch',
+                description: 'AI Manager',
+                href: 'https://ccswitch.io',
+                icon: import('@/assets/tools/ccswitch.svg?raw')
             }
         ]}
     />
     <ToolSection
-        class="mb-5"
-        title="Development"
-        tools={[
-            {
-                name: 'VS Code',
-                description: 'IDE',
-                href: 'https://code.visualstudio.com/',
-                icon: import('@/assets/tools/vscode.svg?raw')
-            },
-            {
-                name: 'Neovim',
-                description: 'IDE',
-                href: 'https://neovim.io/',
-                icon: import('@/assets/tools/neovim.svg?raw')
-            },
-            {
-                name: 'Sublime Text',
-                description: 'IDE',
-                href: 'https://www.sublimetext.com/',
-                icon: import('@/assets/tools/sublime.svg?raw')
-            }
-        ]}
-    />
-    <ToolSection
+        id="tools-environment"
         class="mb-5"
         title="Environment"
         tools={[
             {
-                name: 'Arch Linux',
-                description: 'Linux Distribution',
-                href: 'https://archlinux.org/',
-                icon: import('@/assets/tools/archlinux.svg?raw')
-            },
-            {
-                name: 'Ubuntu 24.04 LTS',
-                description: 'Linux Distribution',
-                href: 'https://ubuntu.com/',
-                icon: import('@/assets/tools/ubuntu.svg?raw')
-            },
-            {
-                name: 'MacOS Tahoe',
-                description: 'MacBook Air',
-                href: 'https://www.apple.com/macos/',
-                icon: import('@/assets/tools/apple.svg?raw')
-            },
-            {
                 name: 'Windows 11',
-                description: 'Framework Laptop 16',
-                href: 'https://news.microsoft.com/windows11-general-availability/',
+                description: 'Primary operating system',
+                href: 'https://news.microsoft.com/windows11-general-availability',
                 icon: import('@/assets/tools/windows11.svg?raw')
+            },
+            {
+                name: 'Rocky Linux',
+                description: 'Linux Distribution',
+                href: 'https://rockylinux.org',
+                icon: import('@/assets/tools/rockylinux.svg?raw')
+            },
+            {
+                name: 'WSL',
+                description: 'Windows Subsystem for Linux',
+                href: 'https://wsl.dev',
+                icon: import('@/assets/tools/wsl.svg?raw')
+            },
+            {
+                name: 'Hyper-V',
+                description: 'Virtualization Platform',
+                href: 'https://learn.microsoft.com/windows-server/virtualization/hyper-v',
+                icon: import('@/assets/tools/hyperv.svg?raw')
+            },
+            {
+                name: 'VMware Workstation Pro',
+                description: 'Virtual Machine',
+                href: 'https://www.vmware.com/products/desktop-hypervisor/workstation-and-fusion',
+                icon: import('@/assets/tools/vmware.svg?raw')
+            },
+            {
+                name: 'Proxmox VE',
+                description: 'Virtualization Platform',
+                href: 'https://pve.proxmox.com',
+                icon: import('@/assets/tools/pve.svg?raw')
             }
         ]}
     />
 
     {/* social-networks */}
-    <h2 id="social-networks">Social Networks</h2>
-    <p>
-        Lorem ipsum dolor sit amet, vidit suscipit at mei. Quem denique mea id. Usu ei regione
-        indoctum dissentiunt, cu meliore fuisset mei, vel quod voluptua ne.
-    </p>
+    <h2 id="social-networks">社交网络</h2>
+    <p>常逛的地方：</p>
     <Substats
         stats={[
             {
                 platform: 'GitHub',
                 icon: 'github',
-                link: 'https://github.com/cworld1',
+                link: 'https://github.com/FatttSnake',
                 text: 'followers',
-                api: 'github/cworld1'
-            },
-            {
-                platform: 'Telegram',
-                icon: 'telegram',
-                color: '#2ca5e0',
-                link: 'https://t.me/cworld0_cn',
-                text: 'subscribers',
-                api: 'telegram/cworld0_cn'
-            },
-            {
-                platform: 'Steam',
-                icon: 'steam',
-                color: '#50769d',
-                link: 'https://steamcommunity.com/id/cworld',
-                text: 'games',
-                api: 'steamgames/76561199021278120'
+                api: 'github/FatttSnake'
             }
         ]}
     />
 
-    {/* gossips */}
-    <h2 id="gossips">Gossips</h2>
-    <Collapse title="Lorem ipsum">
-        Lorem ipsum dolor sit amet, vidit suscipit at mei. Quem denique mea id. Usu ei regione
-        indoctum dissentiunt, cu meliore fuisset mei, vel quod voluptua ne. Ex dicat impedit mel, at
-        eum oratio possit voluptatum.
-    </Collapse>
-
     {/* about-blog */}
-    <h2 id="about-blog">About Blog</h2>
-    <p>Website history:</p>
+    <h2 id="about-blog">关于此博客</h2>
+    <h3 id="milestone">里程碑：</h3>
     <Timeline
         events={[
             {
-                date: '2024-04-29',
+                date: '2019-12-29',
                 content:
-                    'Website refactored using <a href="https://astro.build/" target="_blank">Astro</a> and <a href="https://github.com/srleom/astro-theme-resume" target="_blank">Astro Theme Resume</a>'
+                    '<a href="https://fatweb.top" target="_blank">fatweb.top</a> 首次部署上线，一切从这里开始'
             },
             {
-                date: '2024-07-26',
+                date: '2020-07-11',
                 content:
-                    'Website abstracted as a theme and published on <a href="https://github.com/cworld1/astro-theme-pure"target="_blank">Github</a>'
+                    '<a href="https://blog.fatweb.top" target="_blank">blog.fatweb.top</a> 上线（Powered by WordPress），发布了第一篇 blog'
             },
             {
-                date: '2024-07-27',
-                content: 'Began writing website docs'
+                date: '2026-12-12',
+                content:
+                    '采用 <a href="https://astro.build" target="_blank">Astro</a> 重构博客架构，站点正式更名为「<a href="https://blog.fatweb.top" target="_blank">奇点回响 Singul Echo</a>」'
             }
         ]}
     />
-    <p>
-        The smooth operation and personalized customization of website also rely on the resources
-        and technical support provided by the following excellent projects/service providers:
-    </p>
+    <h3 id="support">服务供应商 & 技术支持：</h3>
     <ul>
         <li>
-            Domain:{' '}
-            <a href="#" target="_blank">
-                Vercel
+            CDN:{' '}
+            <a href="https://www.cloudflare.com/" target="_blank">
+                Cloudflare
             </a>
         </li>
         <li>
-            Framework & Theme:{' '}
+            框架 & 主题:{' '}
             <a href="https://astro.build/" target="_blank">
                 Astro
             </a>{' '}
@@ -241,35 +317,19 @@ const headings = [
             </a>
         </li>
         <li>
-            Site hosting:{' '}
-            <a href="https://vercel.com/" target="_blank">
-                Vercel
-            </a>
-        </li>
-        <li>
             CI/CD:{' '}
-            <a href="https://vercel.com/workflow" target="_blank">
-                Vercel Workflow
+            <a href="https://www.jenkins.io" target="_blank">
+                Jenkins
             </a>
         </li>
         <li>
-            Comment system:{' '}
+            评论:{' '}
             <a href="https://waline.js.org" target="_blank">
                 Waline
             </a>
         </li>
         <li>
-            Visits:{' '}
-            <a href="https://supabase.com/" target="_blank">
-                Supabase
-            </a>{' '}
-            +
-            <a href="https://waline.js.org/" target="_blank">
-                Waline
-            </a>
-        </li>
-        <li>
-            Other statistics:{' '}
+            统计:{' '}
             <a href="https://github.com/spencerwooo/substats" target="_blank">
                 Substats
             </a>

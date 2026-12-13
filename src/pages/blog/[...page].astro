@@ -50,21 +50,27 @@ const paginationProps = {
 ---
 
 <PageLayout {meta}>
-    <Button title="Back" href="/" variant="back" />
+    <Button title="返回" href="/" variant="back" />
     <main class="mt-6 lg:mt-10">
         <div id="content-header" class="animate">
-            <h1 class="mb-6 mt-6 text-3xl font-medium sm:mt-10">Blog</h1>
+            <h1 class="mb-6 mt-6 text-3xl font-medium sm:mt-10">文章</h1>
         </div>
         {page.data.length === 0 ? (
-            <p>No posts yet.</p>
+            <p>还没想好写点什么……</p>
         ) : (
             <div class="grid gap-y-16 sm:grid-cols-[3fr_1fr] sm:gap-x-8">
                 <section aria-label="Blog posts list" class="animate" id="content">
                     {/* header */}
                     <div class="mb-3 flex flex-col justify-between text-sm sm:mb-5 sm:flex-row">
                         <span class="text-muted-foreground">
-                            Page {page.currentPage} - Showing {page.data.length} of{' '}
-                            {collectionsCount} posts
+                            {page.lastPage === 1 ? (
+                                <>共 {collectionsCount} 篇文章</>
+                            ) : (
+                                <>
+                                    第 {page.currentPage} 页 · 本页 {page.data.length} 篇，共{' '}
+                                    {collectionsCount} 篇
+                                </>
+                            )}
                         </span>
                         <a aria-label="View all blog by years" href="/archives" data-astro-prefetch>
                             View all posts by years →

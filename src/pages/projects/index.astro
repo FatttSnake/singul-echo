@@ -1,233 +1,220 @@
 ---
 import { Image } from 'astro:assets'
 
-import { Button, Collapse, Icon } from 'astro-pure/user'
+import { Button, Icon } from 'astro-pure/user'
 import PageLayout from '@/layouts/CommonPage.astro'
 import ProjectSection from '@/components/projects/ProjectSection.astro'
-import Sponsors from '@/components/projects/Sponsors.astro'
 import Sponsorship from '@/components/projects/Sponsorship.astro'
-import alipay from '@/assets/alipay-qrcode.jpg'
 import KeyIcon from '@/assets/icons/key.svg'
-import wechat from '@/assets/wechat-qrcode.jpg'
+import afdianLogo from '@/assets/projects/afdian.webp'
+import kofiLogo from '@/assets/projects/kofi.png'
 
 const headings = [
-    { depth: 2, slug: 'programs', text: 'Programs' },
-    { depth: 2, slug: 'learnings', text: 'Learnings' },
-    { depth: 2, slug: 'others', text: 'Others' },
-    { depth: 2, slug: 'gpg-signature', text: 'GPG Signature' },
-    { depth: 2, slug: 'sponsorship', text: 'Sponsorship' }
+    { depth: 2, slug: 'api-management', text: 'API Management' },
+    { depth: 2, slug: 'oxygen', text: 'Oxygen' },
+    { depth: 2, slug: 'standalone', text: '独立仓库' },
+    { depth: 2, slug: 'gpg-signature', text: 'GPG 签名' },
+    { depth: 2, slug: 'sponsorship', text: '赞助' }
 ]
 ---
 
-<PageLayout title="Projects" {headings} view>
-    {/* About astro-pure */}
-    <div class="not-prose flex justify-center">
-        <a
-            href="/docs/advanced/about"
-            target="_blank"
-            class="flex items-center gap-x-3 border rounded-full bg-background px-4 py-2 text-sm shadow-sm transition-shadow hover:shadow-md"
-        >
-            <span class="size-2 rounded-full bg-green-400"></span>
-            <p class="text-muted-foreground font-medium">About Astro-Theme-Pure Project</p>
-        </a>
-    </div>
+<PageLayout title="项目" {headings} view>
     <p>Github Activities:</p>
     <p>
         <Image
-            src="https://ghchart.rshah.org/659eb9/cworld1"
+            src="https://ghchart.rshah.org/6ac2e6/FatttSnake.svg"
             format="svg"
             alt="github activities"
-            inferSize
             loading="lazy"
+            inferSize
         />
     </p>
-    <p>
-        If you think it would be useful or interesting to collaborate on a project, you can donate
-        to support my work or contact me to discuss a project.
-    </p>
-    <Button title="Checkout sponsorship" class="w-fit" href="#sponsorship">
+    <p>如果觉得我的项目很有趣或对你有帮助，可以捐赠以支持我，万分感谢！</p>
+    <Button title="赞赏" class="w-fit" href="#sponsorship">
         <Icon class="size-5" name="receive-money" slot="before" />
     </Button>
 
-    <h2 id="programs">Programs</h2>
+    <h2 id="api-management">API Management</h2>
     <ProjectSection
         projects={[
             {
-                name: '🎨 Astro Theme Pure',
-                description: 'A simple, fast and powerful blog & document theme built by Astro',
+                name: 'API Management',
+                description: 'A self-hosted, plugin-driven API gateway & management platform',
                 links: [
-                    { type: 'github', href: 'https://github.com/cworld1/astro-theme-pure' },
-                    { type: 'site', href: 'https://astro-pure.js.org/' },
-                    { type: 'doc', href: 'https://astro-pure.js.org/docs/list' },
-                    { type: 'release', href: 'https://www.npmjs.com/package/astro-pure' }
+                    { type: 'github', href: 'https://github.com/FatttSnake/api-management' },
+                    {
+                        type: 'release',
+                        href: 'https://github.com/FatttSnake/api-management/releases/latest'
+                    },
+                    { type: 'site', href: 'https://api.fatweb.top' }
                 ]
             },
             {
-                name: '💄 PKU Art',
-                description: 'A script to beautify pku course website',
-                links: [
-                    { type: 'github', href: 'https://github.com/zhuozhiyongde/pku-art' },
-                    { type: 'site', href: 'https://github.com/zhuozhiyongde/pku-art' },
-                    { type: 'doc', href: 'https://docs.arthals.ink/docs/pku-art' }
-                ]
-            }
-        ]}
-    />
-    <Collapse title="Some old projects">
-        <ProjectSection
-            projects={[
-                {
-                    name: '🧩 rehype-autolink-headings-simple',
-                    description: 'A simple version of rehype-autolink-headings',
-                    links: [
-                        {
-                            type: 'github',
-                            href: 'https://github.com/cworld1/rehype-autolink-headings-simple'
-                        },
-                        {
-                            type: 'release',
-                            href: 'https://www.npmjs.com/package/rehype-autolink-headings-simple'
-                        }
-                    ]
-                },
-                {
-                    name: 'Gaussian NB',
-                    description:
-                        'Simulating the Parsimonious Bayesian Algorithm with Python and Finding the Probability Prediction of Breast Cancer ',
-                    links: [{ type: 'github', href: 'https://github.com/cworld1/gaussian-nb' }]
-                }
-            ]}
-        />
-    </Collapse>
-
-    <h2 id="learnings">Learnings</h2>
-    <ProjectSection
-        class="my-2"
-        projects={[
-            {
-                name: 'R Learning',
-                description: 'Some notes and code about learning R language',
-                links: [
-                    { type: 'github', href: 'https://github.com/cworld1/r-learning' },
-                    { type: 'site', href: 'https://cworld1.github.io/r-learning' }
-                ]
-            },
-            {
-                name: 'CS 213 Learning',
+                name: 'API Management Console',
                 description:
-                    'Notes, code and experiences for Introduction to Computer Systems course',
+                    'The web console of API Management — a self-service & administration UI',
                 links: [
                     {
                         type: 'github',
-                        href: 'https://github.com/zhuozhiyongde/Introduction-To-Computer-System-2023Fall-PKU'
+                        href: 'https://github.com/FatttSnake/api-management-console'
+                    },
+                    {
+                        type: 'release',
+                        href: 'https://github.com/FatttSnake/api-management-console/releases/latest'
+                    },
+                    { type: 'site', href: 'https://api-console.fatweb.top' }
+                ]
+            },
+            {
+                name: 'API Management Plugins',
+                description:
+                    'The plugin workspace for the API Management gateway — build, package and sign hot-pluggable API plugins',
+                links: [
+                    {
+                        type: 'github',
+                        href: 'https://github.com/FatttSnake/api-management-plugins'
+                    },
+                    {
+                        type: 'release',
+                        href: 'https://github.com/FatttSnake/api-management-plugins/releases'
                     }
                 ]
             }
         ]}
     />
 
-    <h2 id="others">Others</h2>
+    <h2 id="oxygen">Oxygen</h2>
     <ProjectSection
         projects={[
             {
-                name: 'CWorld',
-                description: "CWorld's Github",
-                links: [{ type: 'github', href: 'https://github.com/cworld1' }]
+                name: 'Oxygen API',
+                description: 'API of Oxygen Toolbox',
+                links: [
+                    { type: 'github', href: 'https://github.com/FatttSnake/oxygen-api' },
+                    {
+                        type: 'release',
+                        href: 'https://github.com/FatttSnake/oxygen-api/releases/latest'
+                    }
+                ]
             },
             {
-                name: 'Arthals',
-                description: 'Arthals Github',
-                links: [{ type: 'github', href: 'https://github.com/zhuozhiyongde' }]
+                name: 'Oxygen UI',
+                description: 'Web UI of Oxygen Toolbox',
+                links: [
+                    { type: 'github', href: 'https://github.com/FatttSnake/oxygen-ui' },
+                    {
+                        type: 'release',
+                        href: 'https://github.com/FatttSnake/oxygen-ui/releases/latest'
+                    },
+                    { type: 'site', href: 'https://tool.fatweb.top' }
+                ]
+            },
+            {
+                name: 'Oxygen Desktop',
+                description: 'Desktop of Oxygen Toolbox',
+                links: [
+                    { type: 'github', href: 'https://github.com/FatttSnake/oxygen-desktop' },
+                    {
+                        type: 'release',
+                        href: 'https://github.com/FatttSnake/oxygen-desktop/releases/latest'
+                    }
+                ]
+            },
+            {
+                name: 'Oxygen Toolbox',
+                description: 'Android Client of Oxygen Toolbox',
+                links: [
+                    { type: 'github', href: 'https://github.com/FatttSnake/oxygen-android' },
+                    {
+                        type: 'release',
+                        href: 'https://github.com/FatttSnake/oxygen-android/releases/latest'
+                    },
+                    {
+                        type: 'site',
+                        href: 'https://play.google.com/store/apps/details?id=top.fatweb.oxygen.toolbox'
+                    }
+                ]
+            },
+            {
+                name: 'Oxygen Base & Template',
+                description: 'Version control of Oxygen Toolbox base and template configuration',
+                links: [
+                    { type: 'github', href: 'https://github.com/FatttSnake/oxygen-base-template' }
+                ]
             }
         ]}
     />
 
-    <h2 id="gpg-signature">GPG Signature</h2>
+    <h2 id="standalone">独立仓库</h2>
+    <ProjectSection
+        projects={[
+            {
+                name: 'Avatar Generator',
+                description: 'Avatar Generator in Kotlin',
+                links: [
+                    { type: 'github', href: 'https://github.com/FatttSnake/avatar-generator' },
+                    {
+                        type: 'release',
+                        href: 'https://github.com/FatttSnake/avatar-generator/releases/latest'
+                    },
+                    {
+                        type: 'site',
+                        href: 'https://central.sonatype.com/artifact/top.fatweb/avatar-generator'
+                    }
+                ]
+            },
+            {
+                name: 'Xray Subscription Generation',
+                description: 'Xray subscription generator running on Cloudflare Worker',
+                links: [
+                    { type: 'github', href: 'https://github.com/FatttSnake/xray-sub' },
+                    {
+                        type: 'release',
+                        href: 'https://github.com/FatttSnake/xray-sub/releases/latest'
+                    }
+                ]
+            }
+        ]}
+    />
+
+    <h2 id="gpg-signature">GPG 签名</h2>
     <p>
-        You can verify the authenticity of the files I signed by checking the GPG signature. My GPG
-        key is <code>114514</code>, and you can find it on the opengpg key servers or download from
-        it.
+        你可以通过检查 GPG 签名来验证我签名的文件的真实性。 GPG 密钥 ID 为{' '}
+        <code>2D32 4C39 682D B385</code>，你可以在 openpgp 密钥服务器上找到它或从那里下载。
     </p>
-    <Button href="https://keys.openpgp.org/search?q=114514" title="Checkout my key" target="_blank">
+    <Button
+        href="https://keys.openpgp.org/search?q=9304B7C956CC4FDF1EF448632D324C39682DB385"
+        title="验证密钥"
+        target="_blank"
+    >
         <KeyIcon class="size-5" slot="before" />
     </Button>
 
-    <h2 id="sponsorship">Sponsorship</h2>
-    <p>
-        Chinese methods:{' '}
-        <a href="https://afdian.com/a/cworld" target="_blank">
-            Afadian
-        </a>
-        , Wechat or Alipay
-    </p>
+    <h2 id="sponsorship">赞助</h2>
     <Sponsorship
+        class="mb-5"
+        title="Chinese methods"
         methods={[
-            { name: 'WeChat', icon: 'wechat-pay', image: wechat },
-            { name: 'Alipay', icon: 'alipay', image: alipay }
-        ]}
-    />
-    <p>
-        Global methods:{' '}
-        <a href="https://ko-fi.com/cworld0" target="_blank">
-            Ko-fi
-        </a>
-    </p>
-    <p>
-        Please leave a message or contact me proactively after sponsorship. My email is:
-        <code
-            style="cursor: pointer"
-            onclick='const m=atob(this.textContent);alert(m);window.open(`mailto:${m}`,"_blank")'
-        >
-            Y3dvcmxkMEBxcS5jb20=
-        </code>
-        (click code to transform base64).
-    </p>
-    <p>Thanks to the following sponsors:</p>
-    <Sponsors
-        progressMax={50}
-        sponsors={[
-            { name: 'd2be8', platform: 'Afdian', amount: 5, date: '2026-05-22' },
-            { name: 'Saneko', platform: 'Wechat', amount: 188, date: '2026-02-25' },
-            { name: '边缘星2020', platform: 'Afdian', amount: 20.26, date: '2026-02-17' },
-            { name: 'Juyao Huang', platform: 'Wechat', amount: 5, date: '2026-01-15' },
-            { name: 'hoochanlon', platform: 'Wechat', amount: 5, date: '2025-11-09' },
-            { name: 'Arthals', platform: 'Wechat', amount: 50, date: '2025-11-06' },
             {
-                name: '边缘星2020 (byx2020.com)',
-                platform: 'Alipay',
-                amount: 50,
-                date: '2025-11-01'
-            },
-            { name: '小哲', platform: 'Wechat', amount: 50, date: '2025-08-19' },
-            { name: 'Open1V', platform: 'Wechat', amount: 2, date: '2025-08-14' },
-            { name: 'Luis Xu', platform: 'Alipay', amount: 30, date: '2025-08-03' },
-            { name: '顾**', platform: 'Wechat', amount: 28, date: '2025-06-23' },
-            { name: 'Hans J.Han', platform: 'Wechat', amount: 10, date: '2025-04-04' },
-            { name: '**青', platform: 'Alipay', amount: 12, date: '2024-05-21' },
-            { name: 'Anonymous', platform: 'Wechat', amount: 20, date: '2022-04-06' },
-            { name: '华雄', platform: 'QQ', amount: 5, date: '2019-12-30' },
-            { name: '◌', platform: 'QQ', amount: 3, date: '2019-12-30' },
-            { name: 'C*a (酷安@暴走の蜗牛)', amount: 2, date: '2019-07-02' }
+                icon: afdianLogo,
+                name: '爱发电',
+                href: 'https://afdian.com/a/FatttSnake'
+            }
+            // { icon: import('@/assets/projects/wechat.svg?raw'), name: 'WeChat', image: wechat },
+            // { icon: import('@/assets/projects/alipay.svg?raw'), name: 'Alipay', image: alipay }
         ]}
     />
+    <Sponsorship
+        class="mb-5"
+        title="Global methods"
+        methods={[
+            {
+                icon: kofiLogo,
+                name: 'Ko-fi',
+                href: 'https://ko-fi.com/fatttsnake'
+            }
+        ]}
+    />
+    <!--<p>Thanks to the following sponsors:</p>-->
+    <!--<Sponsors progressMax={50} sponsors={[]} />-->
 </PageLayout>
-
-<style>
-    .sponsorship-card {
-        & .sponsorship-card-img {
-            opacity: 0.3;
-            --un-blur: blur(4px);
-            filter: var(--un-blur);
-        }
-
-        &:hover {
-            & .sponsorship-card-icon {
-                opacity: 0;
-            }
-            & .sponsorship-card-img {
-                opacity: 1;
-                --un-blur: blur(0);
-            }
-        }
-    }
-</style>

@@ -1,0 +1,91 @@
+---
+import { getBlogCollection } from 'astro-pure/server'
+import { cn } from 'astro-pure/utils'
+import { buildNotesTree, flattenTree } from '@/utils/notes-tree.ts'
+
+const notes = await getBlogCollection('notes')
+const items = flattenTree(buildNotesTree(notes))
+
+const current = decodeURIComponent(Astro.url.pathname.replace(/\/+$/, ''))
+
+type Props = {
+    title?: string
+    class?: string
+}
+
+const { class: className, title = '笔记', ...props } = Astro.props
+---
+
+<notes-toc class={cn('not-prose', className)} {...props}>
+    {title && <h2 class="text-foreground font-medium">{title}</h2>}
+    <ul class="mt-3 flex flex-col">
+        {items.map((item) =>
+            item.type === 'folder' ? (
+                <li
+                    class="notes-item uppercase relative ms-2 text-xs text-muted-foreground tracking-widest"
+                    style={`padding-inline-start: ${item.depth * 0.9}rem`}
+                >
+                    {item.title}
+                </li>
+            ) : (
+                <li
+                    class="notes-item relative ms-2 flex rounded-2xl px-3 py-1 text-foreground/75 transition-all"
+                    style={`padding-inline-start: ${item.depth * 0.9}rem`}
+                >
+                    <a
+                        class="min-w-0 flex-1 break-words hover:text-foreground"
+                        href={`/notes/${item.path}`}
+                    >
+                        {item.title}
+                    </a>
+                </li>
+            )
+        )}
+    </ul>
+</notes-toc>
+
+<style>
+    notes-toc .notes-item::before {
+        content: '';
+        display: block;
+        position: absolute;
+        top: 5%;
+        bottom: 5%;
+        left: -0.5rem;
+        width: 2px;
+        background-color: hsl(var(--input) / var(--un-bg-opacity));
+    }
+
+    notes-toc :global(.notes-item.notes-hl) {
+        background-color: hsl(var(--muted) / var(--un-bg-opacity));
+        font-weight: 500;
+        & a {
+            color: hsl(var(--primary) / var(--un-text-opacity));
+        }
+
+        &::before {
+            background-color: hsl(var(--primary) / var(--un-bg-opacity));
+        }
+    }
+</style>
+
+<script>
+    class NotesTOC extends HTMLElement {
+        link: string = ''
+
+        constructor() {
+            super()
+            this.link = window.location.pathname
+        }
+
+        connectedCallback() {
+            const links = this.querySelectorAll('a')
+            links.forEach((link) => {
+                if (link.getAttribute('href') === decodeURIComponent(this.link)) {
+                    link.parentElement?.classList.add('notes-hl')
+                }
+            })
+        }
+    }
+    customElements.define('notes-toc', NotesTOC)
+</script>

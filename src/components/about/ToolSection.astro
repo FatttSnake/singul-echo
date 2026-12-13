@@ -6,6 +6,7 @@ import { Svg } from 'astro-pure/user'
 import { cn } from 'astro-pure/utils'
 
 interface Props {
+    id?: string
     class?: string
     title: string
     tools: {
@@ -17,7 +18,7 @@ interface Props {
     }[]
 }
 
-const { class: className, title, tools, ...props } = Astro.props
+const { class: className, id, title, tools, ...props } = Astro.props
 
 const isImageMetadata = (obj: unknown): obj is ImageMetadata =>
     typeof obj === 'object' && obj !== null && 'src' in obj
@@ -27,7 +28,9 @@ const isImageMetadata = (obj: unknown): obj is ImageMetadata =>
     class={cn('not-prose flex flex-col gap-y-3 border rounded-xl px-3 py-3 sm:gap-y-4', className)}
     {...props}
 >
-    <div class="m-0 px-2 text-lg font-medium">{title}</div>
+    <h3 id={id} class="m-0 px-2 text-lg font-medium">
+        {title}
+    </h3>
     <div class="grid grid-cols-1 gap-x-2 gap-y-2 sm:grid-cols-2">
         {tools.map((tool) => (
             <a

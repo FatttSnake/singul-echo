@@ -2,54 +2,152 @@
 import { type ImageMetadata } from 'astro'
 import { Image } from 'astro:assets'
 
-import type { IconsType } from 'astro-pure/types'
-import { Icon } from 'astro-pure/user'
+import { Svg } from 'astro-pure/user'
 import { cn } from 'astro-pure/utils'
 
 interface Props {
+    id?: string
     class?: string
+    title: string
     methods: {
+        icon: Promise<typeof import('*.svg?raw')> | ImageMetadata
         name: string
-        icon: IconsType
-        image: ImageMetadata
+        href?: string
+        image?: ImageMetadata
     }[]
 }
 
-const { class: className, methods, ...props } = Astro.props
+const { class: className, id, title, methods, ...props } = Astro.props
+
+const isImageMetadata = (obj: unknown): obj is ImageMetadata =>
+    typeof obj === 'object' && obj !== null && 'src' in obj
 ---
 
-<div class={cn('flex flex-col justify-center gap-4 sm:flex-row', className)} {...props}>
-    {methods.map((item) => (
-        <div class="sponsorship-card relative justify-center overflow-hidden border rounded-xl bg-white">
-            <div class="sponsorship-card-icon absolute end-0 start-0 bottom-0 top-0 flex items-center justify-center transition-opacity">
-                <Icon class="size-20" name={item.icon} />
-            </div>
-            <Image
-                class="sponsorship-card-img blur-sm mx-auto my-0 max-w-60 transition-opacity"
-                src={item.image}
-                alt={item.name}
-                loading="lazy"
-            />
-        </div>
-    ))}
+<div
+    class={cn('not-prose flex flex-col gap-y-3 border rounded-xl px-3 py-3 sm:gap-y-4', className)}
+    {...props}
+    data-sponsorship
+>
+    <h3 id={id} class="m-0 px-2 text-lg font-medium">
+        {title}
+    </h3>
+    <div class="grid grid-cols-1 gap-x-2 gap-y-2 sm:grid-cols-2">
+        {methods.map((method) => {
+            const content = (
+                <div class="flex items-center gap-x-3 border border-transparent rounded-lg px-1.5 py-1 transition-colors hover:border-border hover:bg-muted">
+                    {isImageMetadata(method.icon) ? (
+                        <div class="size-10 rounded-lg bg-card p-2">
+                            <Image
+                                src={method.icon}
+                                alt={method.name}
+                                class="object-contain h-full w-full"
+                            />
+                        </div>
+                    ) : (
+                        <Svg
+                            src={method.icon}
+                            class="size-10 rounded-lg bg-card fill-foreground p-2"
+                        />
+                    )}
+                    <div class="z-20 flex flex-col">
+                        <div class="text-foreground font-medium">{method.name}</div>
+                    </div>
+                </div>
+            )
+
+            if (method.href) {
+                return (
+                    <a
+                        class="group relative text-sm leading-normal no-underline"
+                        href={method.href}
+                        id={method.name}
+                        target="_blank"
+                    >
+                        {content}
+                    </a>
+                )
+            }
+
+            if (method.image) {
+                return (
+                    <button
+                        type="button"
+                        class="sponsorship-method group relative text-sm leading-normal"
+                        data-sponsorship-trigger
+                        data-src={method.image.src}
+                        data-alt={method.name}
+                        aria-label={`放大 ${method.name}`}
+                    >
+                        {content}
+                    </button>
+                )
+            }
+
+            return content
+        })}
+    </div>
+
+    <dialog class="sponsorship-dialog" aria-label={`${title} 图片预览`}>
+        <img alt="" />
+    </dialog>
 </div>
 
-<style>
-    .sponsorship-card {
-        & .sponsorship-card-img {
-            opacity: 0.3;
-            --un-blur: blur(4px);
-            filter: var(--un-blur);
-        }
+<script>
+    document.querySelectorAll<HTMLElement>('[data-sponsorship]').forEach((root) => {
+        const dialog = root.querySelector<HTMLDialogElement>('.sponsorship-dialog')
+        const image = dialog?.querySelector<HTMLImageElement>('img')
+        if (!dialog || !image) return
 
-        &:hover {
-            & .sponsorship-card-icon {
-                opacity: 0;
-            }
-            & .sponsorship-card-img {
-                opacity: 1;
-                --un-blur: blur(0);
-            }
-        }
+        root.querySelectorAll<HTMLElement>('[data-sponsorship-trigger]').forEach((trigger) => {
+            trigger.addEventListener('click', () => {
+                const src = trigger.dataset.src
+                if (!src) return
+
+                image.src = src
+                image.alt = trigger.dataset.alt ?? ''
+                dialog.showModal()
+                document.body.style.overflow = 'hidden'
+            })
+        })
+
+        dialog.addEventListener('click', () => dialog.close())
+        dialog.addEventListener('close', () => {
+            document.body.style.overflow = ''
+            image.removeAttribute('src')
+            image.alt = ''
+        })
+    })
+</script>
+
+<style is:global>
+    .sponsorship-dialog {
+        max-width: none;
+        max-height: none;
+        margin: auto;
+        border: none;
+        padding: 0;
+        background: transparent;
+    }
+    .sponsorship-dialog::backdrop {
+        background: hsl(var(--background) / 0.8);
+        backdrop-filter: blur(2px);
+    }
+    .sponsorship-dialog img {
+        display: block;
+        max-width: 90vw;
+        max-height: 85vh;
+        border-radius: var(--radius);
+        cursor: zoom-out;
+    }
+    button.sponsorship-method {
+        appearance: none;
+        width: 100%;
+        padding: 0;
+        border: 0;
+        background: none;
+        color: inherit;
+        font: inherit;
+        text-align: inherit;
+        cursor: zoom-in;
     }
 </style>

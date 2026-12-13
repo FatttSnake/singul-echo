@@ -1,0 +1,52 @@
+---
+import type { GetStaticPaths } from 'astro'
+import { render } from 'astro:content'
+
+import { MediumZoom } from 'astro-pure/advanced'
+import { TOC } from 'astro-pure/components/pages'
+import { getBlogCollection } from 'astro-pure/server'
+import PageLayout from '@/layouts/ContentLayout.astro'
+import NotesNav from '@/components/notes/NotesNav.astro'
+import Comment from '@/components/waline/Comment.astro'
+import PageInfo from '@/components/waline/PageInfo.astro'
+import config from '@/site-config'
+
+export const prerender = true
+
+export const getStaticPaths = (async () => {
+    const notes = await getBlogCollection('notes')
+
+    return notes.map((note) => ({
+        params: { id: note.id },
+        props: { note }
+    }))
+}) satisfies GetStaticPaths
+
+const { note } = Astro.props
+const { Content, headings } = await render(note)
+const { title, description, comment: enableComment = true, draft } = note.data
+const showComment = config.integ.waline.enable && enableComment
+---
+
+<PageLayout meta={{ title, description }} back="/notes">
+    <Fragment slot="sidebar">
+        {!!headings.length && <TOC {headings} />}
+        <NotesNav class="notes-toc mt-8 block" />
+    </Fragment>
+
+    <Fragment slot="header">
+        <h1 class="text-2xl font-medium sm:mb-2 sm:text-3xl">{title}</h1>
+        {description && (
+            <blockquote class="mt-4 text-sm text-muted-foreground italic">
+                <q>{description}</q>
+            </blockquote>
+        )}
+        {!draft && showComment && <PageInfo comment class="mt-1" />}
+    </Fragment>
+
+    <Content />
+
+    <Fragment slot="bottom">{!draft && showComment && <Comment class="mt-3 sm:mt-6" />}</Fragment>
+</PageLayout>
+
+{config.integ.mediumZoom.enable && <MediumZoom />}

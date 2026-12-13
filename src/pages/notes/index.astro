@@ -1,0 +1,20 @@
+---
+import { Button } from 'astro-pure/user'
+import PageLayout from '@/layouts/BaseLayout.astro'
+import NotesNav from '@/components/notes/NotesNav.astro'
+
+const meta = { title: '笔记', description: '开发笔记与参考手册' }
+---
+
+<PageLayout {meta}>
+    <Button title="返回" href="/" variant="back" />
+    <main class="mt-6 lg:mt-10">
+        <div id="content-header" class="animate">
+            <h1 class="mb-2 text-3xl font-medium">笔记</h1>
+            <h2 class="text-muted-foreground">开发笔记与参考手册</h2>
+        </div>
+        <div id="content" class="animate mt-8">
+            <NotesNav title="" />
+        </div>
+    </main>
+</PageLayout>
