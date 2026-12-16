@@ -12,8 +12,11 @@
     "homepage": "https://blog.fatweb.top",
     "scripts": {
         "dev": "astro dev",
+        "dev:cn": "cross-env SITE_TARGET=cn astro dev",
         "dev-host": "astro dev --host 0.0.0.0",
+        "dev-host:cn": "cross-env SITE_TARGET=cn astro dev --host 0.0.0.0",
         "build": "astro build",
+        "build:cn": "cross-env SITE_TARGET=cn astro build",
         "build-test": "cross-env NODE_ENV=development astro build --mode development",
         "clean": "rimraf dist .eslintrc-auto-import.json auto-imports.d.ts .astro",
         "lint": "eslint src --ext ts,tsx,md,mdx,astro --report-unused-disable-directives --max-warnings 0",

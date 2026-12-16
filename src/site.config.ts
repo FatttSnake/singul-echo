@@ -1,4 +1,9 @@
+import process from 'node:process'
+
 import type { CardListData, Config, IntegrationUserConfig, ThemeUserConfig } from 'astro-pure/types'
+
+// Deploy target: default (main site) / 'cn' (CN site with ICP filing links)
+const isCN = process.env.SITE_TARGET === 'cn'
 
 export const theme: ThemeUserConfig = {
     // [Basic]
@@ -61,7 +66,20 @@ export const theme: ThemeUserConfig = {
         // Year format
         // year: `© ${new Date().getFullYear()}`,
         year: `© 2017 - ${new Date().getFullYear()}`,
-        links: [],
+        links: isCN
+            ? [
+                  {
+                      title: '粤ICP备2026124938号-1',
+                      link: 'https://beian.miit.gov.cn/',
+                      pos: 1
+                  },
+                  {
+                      title: '粤公网安备44510302000439号',
+                      link: 'https://beian.mps.gov.cn/#/query/webSearch?code=44510302000439',
+                      pos: 1
+                  }
+              ]
+            : [],
         /** Enable displaying a “Astro & Pure theme powered” link in your site’s footer. */
         credits: false,
         /** Optional details about the social media accounts for this site. */
