@@ -3,6 +3,7 @@ import react from '@astrojs/react'
 import AstroPureIntegration from 'astro-pure'
 import { defineConfig, fontProviders, svgoOptimizer } from 'astro/config'
 import rehypeKatex from 'rehype-katex'
+import remarkGfm from 'remark-gfm'
 import remarkMath from 'remark-math'
 import AutoImport from 'unplugin-auto-import/astro'
 import { FileSystemIconLoader } from 'unplugin-icons/loaders'
@@ -122,7 +123,7 @@ export default defineConfig({
 
     // [Markdown]
     markdown: {
-        remarkPlugins: [remarkMath],
+        remarkPlugins: [remarkMath, remarkGfm],
         rehypePlugins: [
             [rehypeKatex, {}],
             rehypeHeadingIds,
