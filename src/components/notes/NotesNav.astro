@@ -6,8 +6,6 @@ import { buildNotesTree, flattenTree } from '@/utils/notes-tree.ts'
 const notes = await getBlogCollection('notes')
 const items = flattenTree(buildNotesTree(notes))
 
-const current = decodeURIComponent(Astro.url.pathname.replace(/\/+$/, ''))
-
 type Props = {
     title?: string
     class?: string
