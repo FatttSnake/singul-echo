@@ -1,0 +1,187 @@
+---
+title: '如何开启 BBR'
+---
+
+import {Aside} from 'astro-pure/user'
+
+<Aside type="tip">
+    - 适用环境：Linux（内核 >= 4.9，推荐 >= 4.19）
+    - 核心配置：`net.core.default_qdisc = fq` + `net.ipv4.tcp_congestion_control = bbr`
+</Aside>
+
+## 1. BBR 是什么
+
+BBR（Bottleneck Bandwidth and Round-trip propagation time）是 Google 提出的 TCP 拥塞控制算法。与传统基于丢包的算法（如 CUBIC）不同，BBR 通过持续测量瓶颈带宽和最小往返时延来估算链路容量，主动控制发送速率[citation:6][citation:7]。
+
+**BBR 的核心优势**：
+
+- 不将偶发丢包直接视为拥塞，在存在轻微丢包的公网链路上仍能维持稳定吞吐[citation:7][citation:12]
+- 高延迟、长肥网络（Long Fat Network）场景下吞吐提升明显[citation:12]
+- 避免深缓冲区下的“bufferbloat”问题，降低排队延迟[citation:6]
+
+**适用场景**：跨地域大文件传输、音视频流媒体分发、反向代理加速、跨可用区数据同步[citation:12]。
+
+## 2. 前置检查
+
+### 2.1 确认内核版本
+
+```bash
+uname -r
+```
+
+BBR 需要内核 **4.9 及以上**。Azure 官方文档指出，BBR 支持仅适用于内核 **4.19 及更高版本**[citation:5][citation:9]。
+
+### 2.2 确认 BBR 模块可用
+
+```bash
+lsmod | grep bbr
+```
+
+若输出包含 `tcp_bbr`，说明模块已加载。若未加载，可尝试：
+
+```bash
+sudo modprobe tcp_bbr
+```
+
+## 3. 开启 BBR（推荐方式：sysctl.d 配置文件）
+
+### 步骤 1：创建配置文件
+
+```bash
+sudo nano /etc/sysctl.d/99-bbr.conf
+```
+
+### 步骤 2：写入配置
+
+```ini
+net.core.default_qdisc = fq
+net.ipv4.tcp_congestion_control = bbr
+```
+
+> 说明：BBR 依赖精细的流量整流（Pacing）机制，排队规则建议配合 `fq`（Fair Queueing）使用才能发挥最佳效果[citation:12]。
+
+### 步骤 3：使配置生效
+
+```bash
+sudo sysctl --system
+```
+
+### 步骤 4：验证
+
+```bash
+sysctl net.ipv4.tcp_congestion_control
+```
+
+期望输出：
+
+```
+net.ipv4.tcp_congestion_control = bbr
+```
+
+同时确认模块已加载：
+
+```bash
+lsmod | grep bbr
+```
+
+期望输出包含 `tcp_bbr`[citation:12]。
+
+## 4. 临时开启（不持久化，用于测试）
+
+```bash
+sudo sysctl -w net.ipv4.tcp_congestion_control=bbr
+sudo sysctl -w net.core.default_qdisc=fq
+```
+
+`sysctl -w` 立即生效，但**重启后失效**。确定效果满意后，再写入 `/etc/sysctl.d/` 持久化[citation:5]。
+
+## 5. 队列规则（qdisc）选择
+
+BBR 可搭配不同 qdisc，效果因工作负载而异。Azure 官方建议测试以下组合[citation:5][citation:9]：
+
+| 组合 | 适用场景 |
+|---|---|
+| BBR + FQ | 高吞吐、长距离传输的强默认值 |
+| BBR + PFIFO_FAST | 对比突发或混合流量下的队列行为 |
+| CUBIC + PFIFO_FAST | 区域内低延迟通信的基线 |
+
+> `pfifo_fast` 的可用性因发行版/内核而异。若不可用，选择环境中最接近的支持选项继续基准测试[citation:5]。
+
+## 6. 持久化配置（完整示例）
+
+`/etc/sysctl.d/99-bbr.conf`：
+
+```ini
+net.core.default_qdisc = fq
+net.ipv4.tcp_congestion_control = bbr
+```
+
+若需确保模块开机自动加载，可创建 `/etc/modules-load.d/bbr.conf`：
+
+```
+tcp_bbr
+```
+
+## 7. 验证与观测
+
+### 7.1 确认当前算法
+
+```bash
+sysctl net.ipv4.tcp_congestion_control
+```
+
+### 7.2 确认模块加载
+
+```bash
+lsmod | grep bbr
+```
+
+### 7.3 查看连接使用的算法
+
+```bash
+ss -tin
+```
+
+输出中若包含 `bbr` 字样，说明该连接正在使用 BBR。
+
+### 7.4 性能对比建议
+
+修改前用 `ss -s`、`sar -n DEV`、`nstat` 等工具记录基线，修改后用 `iperf3` 或业务压测对比效果[citation:7]。
+
+## 8. 注意事项
+
+### 8.1 BBR 主要影响发送方
+
+BBR 主要影响服务器作为**发送方**的表现，因此对下载、视频分发、API 响应等**出站流量**更有意义[citation:7]。
+
+### 8.2 不要迷信“魔改版 BBR”
+
+所谓 `bbrplus`、`bbr2` 等“增强版”多为作者自行修改参数并重编译的内核。其稳定性风险较高，且部分脚本已多年未更新，可能安装过时内核导致安全问题[citation:14]。使用发行版自带内核中的 BBR 即可。
+
+### 8.3 内核参数无法弥补硬件瓶颈
+
+云服务器的公网带宽和 PPS 往往有规格限制。若监控显示已触顶，应升级规格或引入 CDN，而非继续调参[citation:7]。
+
+### 8.4 Azure VM 的额外建议
+
+Azure 官方文档指出：跨区域（长距离、高延迟）架构下 BBR 通常更合适；区域内低延迟通信 CUBIC 通常足够[citation:5]。此外，Azure 上应同时应用拥塞控制、缓冲区大小、NIC 调优三方面的基线优化，而非仅开启 BBR[citation:5]。
+
+## 9. 速查表
+
+| 操作 | 命令 |
+|---|---|
+| 查看内核版本 | `uname -r` |
+| 检查 BBR 模块 | `lsmod \| grep bbr` |
+| 临时开启 | `sysctl -w net.ipv4.tcp_congestion_control=bbr` |
+| 持久化配置 | 写入 `/etc/sysctl.d/99-bbr.conf` |
+| 生效配置 | `sysctl --system` |
+| 验证算法 | `sysctl net.ipv4.tcp_congestion_control` |
+| 查看连接算法 | `ss -tin` |
+
+## 10. 参考来源
+
+- IETF BBR 规范草案（draft-ietf-ccwg-bbr）— BBR 原理与版本演进[citation:6]
+- Linux 内核源码 `tcp_bbr.c` — BBR 状态机与参数说明
+- Azure 官方文档《优化 Azure 虚拟机网络吞吐量》— BBR 内核要求与 qdisc 测试建议[citation:5][citation:9]
+- 华为云社区《云服务器网络调优》— BBR 启用步骤与适用边界[citation:7]
+- 华为云社区《Linux 内核 TCP 网络参数调优》— BBR 配置与验证方法[citation:3]

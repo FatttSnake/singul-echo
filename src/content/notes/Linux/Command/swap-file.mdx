@@ -1,0 +1,159 @@
+---
+title: '如何创建 Swap 文件'
+---
+
+import {Aside} from 'astro-pure/user'
+
+<Aside type="tip">
+    - 适用环境：Linux（通用发行版，含 Azure VM 场景）
+    - 核心命令：`dd` → `mkswap` → `chmod` → `swapon` → 写入 `/etc/fstab`
+</Aside>
+
+## 1. 什么是 Swap 文件
+
+Swap 文件是磁盘上的一个普通文件，被内核当作交换空间使用。当物理内存（RAM）不足时，系统将不活跃的内存页写入 Swap，以释放物理内存。
+
+**Swap 文件 vs Swap 分区：**
+
+- Swap 分区：性能更快，但大小固定，调整困难
+- Swap 文件：性能略逊，但**大小可随时调整**，灵活性高
+
+<Aside>
+    注意：Swap 位于磁盘上，访问速度远低于物理内存。频繁使用 Swap 会导致性能明显下降。如果系统经常依赖 Swap，应优先考虑增加物理内存，而非扩大 Swap。
+</Aside>
+
+## 2. 创建 Swap 文件的标准步骤
+
+*以下以创建 **1 GB** 的 `/swapfile` 为例。*
+
+### 2.1 创建空文件
+
+使用 `dd` 从 `/dev/zero` 生成指定大小的文件：
+
+```bash
+sudo dd if=/dev/zero of=/swapfile bs=1024 count=1000000
+```
+
+- `bs=1024`：块大小为 1 KB
+- `count=1000000`：100 万块 ≈ 1 GB（实际约 976 MiB）
+
+<Aside type="tip">
+    如需创建 8 GiB 文件，可用：`dd if=/dev/zero of=swapfile bs=1MiB count=$((8*1024))`
+</Aside>
+
+### 2.2 格式化为 Swap
+
+```bash
+sudo mkswap /swapfile
+```
+
+输出示例：
+
+```
+Setting up swapspace version 1, size = 976.6 MiB (1023995904 bytes)
+no label, UUID=43964855-...
+```
+
+### 2.3 设置权限
+
+Swap 文件不应被普通用户读取：
+
+```bash
+sudo chmod 0600 /swapfile
+```
+
+`mkswap` 通常会提示权限不安全（0644），建议改为 0600。
+
+### 2.4 写入 `/etc/fstab`（开机自动启用）
+
+编辑 `/etc/fstab`，添加一行：
+
+```
+/swapfile       swap       swap       defaults       0 0
+```
+
+### 2.5 重载 systemd 并启用
+
+```bash
+sudo systemctl daemon-reload
+sudo swapon /swapfile
+```
+
+### 2.6 验证
+
+```bash
+cat /proc/swaps
+free -h
+```
+
+`/proc/swaps` 输出示例：
+
+| Filename | Type | Size | Used | Priority |
+|---|---|---|---|---|
+| /swapfile | file | 999992 | 0 | -2 |
+
+
+## 3. 删除 Swap 文件
+
+```bash
+sudo swapoff /swapfile
+sudo rm /swapfile
+```
+
+然后从 `/etc/fstab` 中删除对应行，再执行 `sudo systemctl daemon-reload`。
+
+## 4. 关键注意事项
+
+### 4.1 文件空洞问题
+
+内核要求 Swap 文件能够直接写入，不依赖文件系统辅助。**带空洞（hole）的文件会被 `swapon` 拒绝**。
+
+- `cp`、`truncate` 等命令可能产生空洞文件
+- `fallocate` 预分配的文件在某些文件系统上也可能被视作空洞
+- **最可移植的方案**：使用 `dd` + `/dev/zero` 创建
+
+### 4.2 Btrfs 文件系统限制
+
+Btrfs 上的 Swap 文件有以下限制：
+
+- 不能放在**快照子卷**上
+- 不支持**跨多设备**的文件系统
+- 需要 `nocow` 属性（`mkswap --file` 从 util-linux 2.41 起自动设置）
+
+### 4.3 Azure Linux VM 的特殊建议
+
+在 Azure VM 上，**不建议**在 OS 磁盘或数据磁盘上创建 Swap，因为会影响系统性能。推荐使用**临时（资源）磁盘**（通常挂载在 `/mnt`），但需注意：临时磁盘的数据在 VM 迁移或停止/解除分配时会被**抹除**，因此只适合存放 Swap、缓存等可丢弃数据。
+
+Azure 官方提供的脚本思路（每 boot 自动创建，占临时磁盘 30% 空间）：
+
+```bash
+PCT=0.3
+LOCATION=/mnt
+if [ ! -f ${LOCATION}/swapfile ]; then
+    size=$(df -m --output=target,avail | awk -v percent="$PCT" -v pattern=${LOCATION} '$0 ~ pattern {SIZE=int($2*percent);print SIZE}')
+    dd if=/dev/zero of=${LOCATION}/swapfile bs=1M count=$size
+    chmod 0600 ${LOCATION}/swapfile
+    mkswap ${LOCATION}/swapfile
+fi
+swapon ${LOCATION}/swapfile
+```
+
+## 5. 速查表
+
+| 操作 | 命令 |
+|---|---|
+| 创建 1GB 文件 | `dd if=/dev/zero of=/swapfile bs=1024 count=1000000` |
+| 格式化为 Swap | `mkswap /swapfile` |
+| 设权限 | `chmod 0600 /swapfile` |
+| 立即启用 | `swapon /swapfile` |
+| 开机启用 | `/etc/fstab` 加一行 + `systemctl daemon-reload` |
+| 查看状态 | `cat /proc/swaps` 或 `free -h` |
+| 停用 | `swapoff /swapfile` |
+
+## 6. 参考来源
+
+- Oracle Linux 9: Managing Storage Devices — Swap 文件创建步骤
+- `mkswap(8)` man page — 选项与注意事项
+- `swapon(8)` man page — 空洞文件与 Btrfs 限制
+- Azure Linux VM Swap 文档 — 临时磁盘使用建议
+- Oracle Linux Btrfs 管理 — Btrfs 上的 Swap 限制
