@@ -1,0 +1,36 @@
+---
+title: 'Checksum'
+---
+
+```xml
+<plugin>
+    <groupId>net.ju-n.maven.plugins</groupId>
+    <artifactId>checksum-maven-plugin</artifactId>
+    <version>1.4</version>
+    <executions>
+        <execution>
+            <id>checksum-maven-plugin-files</id>
+            <phase>package</phase>
+            <goals>
+                <goal>files</goal>
+            </goals>
+        </execution>
+    </executions>
+    <configuration>
+        <fileSets>
+            <fileSet>
+                <directory>${project.build.directory}</directory>
+                <includes>
+                    <include>*.jar</include>
+                </includes>
+            </fileSet>
+        </fileSets>
+        <algorithms>
+            <algorithm>MD5</algorithm>
+            <algorithm>SHA-1</algorithm>
+            <algorithm>SHA-256</algorithm>
+            <algorithm>SHA-512</algorithm>
+        </algorithms>
+    </configuration>
+</plugin>
+```
