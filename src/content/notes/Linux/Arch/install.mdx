@@ -1,0 +1,422 @@
+---
+title: 'Arch Linux 系统安装'
+---
+
+import {Aside} from 'astro-pure/user'
+
+<Aside type="tip" title="相关链接">
+    - [Arch Linux](https://archlinux.org/)
+    - [Arch Linux - Downloads](https://archlinux.org/download/)
+    - [Installation guide - ArchWiki](https://wiki.archlinux.org/title/Installation_guide)
+    - [Arch Linux - Pacman Mirrorlist Generator](https://archlinux.org/mirrorlist/)
+</Aside>
+
+## 0. 约定与前提
+
+- 示例磁盘：`/dev/nvme0n1`，请按实际设备替换。
+- 分区方案：EFI 1 GiB + Swap 4 GiB + Root 剩余空间。
+- **UEFI 场景下 EFI 分区挂载到 `/boot`**（ArchWiki 推荐），下文统一使用 `/boot`。若你坚持 `/boot/efi`，需同步修改 `grub-install --efi-directory` 和 fstab 中的挂载点。
+- 所有命令在 Live 环境以 `root` 执行。
+
+## 1. 引导与 SSH 连接
+
+从 Arch Linux Live 启动后，可选开启 SSH 以便远程操作。
+
+设置 `root` 密码：
+
+```bash
+passwd
+```
+
+查看 IP 地址：
+
+```bash
+ip a
+```
+
+从本地连接：
+
+```bash
+ssh root@{IP 地址}
+```
+
+<Aside>
+    仅在可信网络下开启 SSH；Live 环境默认允许 root 密码登录。
+</Aside>
+
+## 2. 配置安装环境
+
+### 2.1 验证启动模式
+
+```bash
+cat /sys/firmware/efi/fw_platform_size
+```
+
+| 返回值 | 含义 |
+|---|---|
+| `64` | UEFI 模式，64 位 x64 UEFI |
+| `32` | UEFI 模式，32 位 IA32 UEFI（引导加载程序仅限 systemd-boot 和 GRUB） |
+| 文件不存在 | 可能为 BIOS（或 CSM）模式 |
+
+若启动模式不符合预期，请检查主板固件设置。
+
+### 2.2 检查网络连接
+
+```bash
+ip link
+ping -c 3 archlinux.org
+```
+
+### 2.3 更新系统时钟
+
+```bash
+timedatectl
+```
+
+确保 `System clock synchronized: yes` 且时区正确。若未同步：
+
+```bash
+timedatectl set-ntp true
+```
+
+## 3. 安装系统
+
+### 3.1 磁盘分区
+
+**UEFI with GPT**
+
+| 挂载点 | 分区 | 类型 | 建议大小 |
+|---|---|---|---|
+| `/boot` | `/dev/nvme0n1p1` | EFI system partition | 1 GiB |
+| `[SWAP]` | `/dev/nvme0n1p2` | Linux swap | 至少 4 GiB |
+| `/` | `/dev/nvme0n1p3` | Linux x86-64 root | 剩余空间，至少 23–32 GiB |
+
+**BIOS with MBR**
+
+| 挂载点 | 分区 | 类型 | 建议大小 |
+|---|---|---|---|
+| `[SWAP]` | `/dev/nvme0n1p1` | Linux swap | 至少 4 GiB |
+| `/` | `/dev/nvme0n1p2` | Linux | 剩余空间，至少 23–32 GiB |
+
+#### 3.1.1 查看磁盘列表
+
+```bash
+fdisk -l
+```
+
+确认目标磁盘设备名（如 `/dev/nvme0n1` 或 `/dev/sda`）。
+
+#### 3.1.2 编辑分区
+
+```bash
+fdisk /dev/nvme0n1
+```
+
+<Aside>
+    下面只列出关键交互行，`p`/`n`/`t`/`w` 为 fdisk 命令，其余为直接回车或输入值。
+</Aside>
+
+**UEFI with GPT**
+
+新建 EFI 分区（1 GiB）：
+
+```
+n → p → 回车 → 回车 → +1G
+```
+
+新建 Swap 分区（4 GiB）：
+
+```
+n → p → 回车 → 回车 → +4G
+```
+
+新建 root 分区（剩余全部）：
+
+```
+n → p → 回车 → 回车 → 回车
+```
+
+设置分区类型：
+
+```
+t → 1 → EF     # EFI System
+t → 2 → 82     # Linux swap
+```
+
+**BIOS with MBR**
+
+新建 Swap 分区（4 GiB）：
+
+```
+n → p → 回车 → 回车 → +4G
+```
+
+新建 root 分区（剩余全部）：
+
+```
+n → p → 回车 → 回车 → 回车
+```
+
+设置分区类型：
+
+```
+t → 1 → 82     # Linux swap
+```
+
+**确认并写入**
+
+```
+p              # 核对分区表
+w              # 写入并退出
+```
+
+#### 3.1.3 格式化分区
+
+**UEFI with GPT**
+
+```bash
+mkfs.fat -F 32 /dev/nvme0n1p1   # EFI
+mkswap /dev/nvme0n1p2            # Swap
+mkfs.ext4 /dev/nvme0n1p3         # Root
+```
+
+**BIOS with MBR**
+
+```bash
+mkswap /dev/nvme0n1p1            # Swap
+mkfs.ext4 /dev/nvme0n1p2         # Root
+```
+
+### 3.2 挂载文件系统
+
+挂载 root：
+
+```bash
+mount /dev/nvme0n1p3 /mnt
+```
+
+挂载 EFI（仅 UEFI）：
+
+```bash
+mount --mkdir /dev/nvme0n1p1 /mnt/boot
+```
+
+开启 Swap：
+
+```bash
+swapon /dev/nvme0n1p2
+```
+
+<Aside>
+BIOS 场景下 Swap 为 `/dev/nvme0n1p1`，root 为 `/dev/nvme0n1p2`，请对应替换。
+</Aside>
+
+### 3.3 安装软件包
+
+#### 配置软件源（可选，推荐）
+
+从 [Pacman Mirrorlist Generator](https://archlinux.org/mirrorlist/) 生成列表后写入：
+
+```bash
+curl "https://archlinux.org/mirrorlist/?country=CN&protocol=https&ip_version=4" -o /etc/pacman.d/mirrorlist
+```
+
+生成的文件默认**全部被 `#` 注释**，需取消注释才能生效：
+
+```bash
+sed -i 's/^#Server/Server/' /etc/pacman.d/mirrorlist
+```
+
+#### 安装基础软件包
+
+```bash
+pacstrap -K /mnt base base-devel linux linux-firmware dhcpcd networkmanager vim
+```
+
+<Aside>
+`dhcpcd` 与 `networkmanager` 二选一即可；同时安装时注意只启用其中一个服务，避免冲突。
+</Aside>
+
+### 3.4 生成 fstab
+
+```bash
+genfstab -U /mnt >> /mnt/etc/fstab
+```
+
+**务必检查生成结果**：
+
+```bash
+cat /mnt/etc/fstab
+```
+
+确认 `/`、`/boot`（UEFI）和 swap 条目齐全且 UUID 正确。
+
+## 4. 配置系统
+
+### 4.1 chroot 进入新系统
+
+```bash
+arch-chroot /mnt
+```
+
+### 4.2 配置时间
+
+设置时区：
+
+```bash
+ln -sf /usr/share/zoneinfo/Asia/Shanghai /etc/localtime
+```
+
+生成 `/etc/adjtime`：
+
+```bash
+hwclock --systohc
+```
+
+### 4.3 本地化
+
+编辑 `/etc/locale.gen`，**取消注释**所需 locale（至少启用 `en_US.UTF-8 UTF-8`，中文环境再加 `zh_CN.UTF-8 UTF-8`）：
+
+```bash
+vim /etc/locale.gen
+```
+
+生成 locale：
+
+```bash
+locale-gen
+```
+
+设置系统默认 locale：
+
+```bash
+echo "LANG=en_US.UTF-8" > /etc/locale.conf
+```
+
+### 4.4 配置网络
+
+启用 NetworkManager（推荐，二选一）：
+
+```bash
+systemctl enable NetworkManager
+```
+
+若使用 dhcpcd 而非 NetworkManager：
+
+```bash
+systemctl enable dhcpcd
+```
+
+设置主机名：
+
+```bash
+echo "{主机名}" > /etc/hostname
+```
+
+### 4.5 设置 root 密码
+
+```bash
+passwd
+```
+
+### 4.6 创建普通用户（建议）
+
+```bash
+useradd -m -G wheel -s /bin/bash {用户名}
+passwd {用户名}
+```
+
+赋予 sudo 权限：
+
+```bash
+EDITOR=vim visudo
+```
+
+取消注释：
+
+```
+%wheel ALL=(ALL:ALL) ALL
+```
+
+### 4.7 配置引导加载程序
+
+#### 4.7.a UEFI with GPT
+
+安装 GRUB 和 efibootmgr：
+
+```bash
+pacman -S grub efibootmgr
+```
+
+安装 GRUB（注意 `--efi-directory` 与挂载点一致）：
+
+```bash
+grub-install --target=x86_64-efi --efi-directory=/boot --bootloader-id=GRUB
+```
+
+生成配置：
+
+```bash
+grub-mkconfig -o /boot/grub/grub.cfg
+```
+
+#### 4.7.b BIOS with MBR
+
+安装 GRUB：
+
+```bash
+pacman -S grub
+```
+
+安装 GRUB 到磁盘 MBR（注意目标是**整块磁盘**，不是分区）：
+
+```bash
+grub-install --target=i386-pc /dev/nvme0n1
+```
+
+生成配置：
+
+```bash
+grub-mkconfig -o /boot/grub/grub.cfg
+```
+
+## 5. 完成安装
+
+退出 chroot：
+
+```bash
+exit
+```
+
+卸载分区：
+
+```bash
+umount -R /mnt
+```
+
+重启：
+
+```bash
+reboot
+```
+
+重启后拔掉安装介质。
+
+## 6. 安装后检查清单
+
+- [ ] `cat /etc/fstab` 中 `/`、`/boot`、swap 条目正确
+- [ ] `locale` 输出非空且为预期值
+- [ ] `systemctl status NetworkManager` 运行正常
+- [ ] `ping archlinux.org` 通
+- [ ] `lsblk -f` 显示各分区文件系统类型正确
+- [ ] 普通用户可 `sudo` 提权
+
+## 7. 常见问题
+
+| 现象 | 原因 | 处理 |
+|---|---|---|
+| `grub-install` 报 `efi directory not found` | EFI 分区未挂载或路径不一致 | 确认挂载到 `/boot` 且 `--efi-directory=/boot` |
+| 重启后找不到引导项 | BIOS 场景未安装到 MBR | `grub-install --target=i386-pc /dev/nvme0n1` 指定整盘 |
+| 软件源下载极慢 | mirrorlist 未取消注释或源太远 | `sed -i 's/^#Server/Server/'` 并重试 |
+| 系统 locale 为空 | 未写 `/etc/locale.conf` | `echo "LANG=en_US.UTF-8" > /etc/locale.conf` |
+| NetworkManager 与 dhcpcd 冲突 | 两个服务同时启用 | `systemctl disable dhcpcd` 保留其一 |
