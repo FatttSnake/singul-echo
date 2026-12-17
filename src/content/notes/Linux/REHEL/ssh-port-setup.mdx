@@ -1,0 +1,127 @@
+---
+title: 'SELinux 工具安装与 SSH 端口配置'
+---
+
+import {Aside} from 'astro-pure/user'
+
+<Aside type="tip" title="环境">
+    - OS: Rocky Linux 9.4 (Blue Onyx)
+</Aside>
+
+## 0. 背景
+
+Rocky Linux 9 最小化安装后，`semanage` 命令默认不存在，需安装 `policycoreutils-python-utils`。安装后可用于管理 SELinux 端口标签，例如为 SSH 添加非标准端口。
+
+---
+
+## 1. 修复 `semanage: command not found`
+
+### 1.1 确认命令所属软件包
+
+```bash
+sudo dnf provides /usr/sbin/semanage
+```
+
+输出示例：
+
+```text
+policycoreutils-python-utils-3.6-2.1.el9.noarch : SELinux policy core python utilities
+Repo        : appstream
+Matched from:
+Filename    : /usr/sbin/semanage
+```
+
+### 1.2 安装软件包
+
+```bash
+sudo dnf install -y policycoreutils-python-utils
+```
+
+### 1.3 验证
+
+```bash
+which semanage
+semanage --help | head -n 1
+```
+
+<Aside type="tip">
+    若 `dnf provides` 无输出
+
+    先执行 `sudo dnf makecache` 刷新元数据，再重试；仍无结果时检查 `appstream` 仓库是否启用：`dnf repolist enabled`。
+</Aside>
+
+---
+
+## 2. 配置 SELinux 允许 SSH 新端口
+
+### 2.1 查看当前 SSH 端口标签
+
+```bash
+sudo semanage port -l | grep ssh
+```
+
+输出示例：
+
+```text
+ssh_port_t                     tcp      22
+```
+
+### 2.2 添加新端口
+
+```bash
+sudo semanage port -a -t ssh_port_t -p tcp {端口}
+```
+
+- `-a`：添加新端口标签
+- `-t ssh_port_t`：目标类型为 SSH 端口
+- `-p tcp`：协议为 TCP
+
+<Aside>
+    `-a` 与 `-m` 的区别
+
+    若端口已被其他类型占用，`-a` 会报 `ValueError: Port tcp/{端口} already defined`。此时应使用 `-m` 修改现有标签：
+    ```bash
+    sudo semanage port -m -t ssh_port_t -p tcp {端口}
+    ```
+    先用 `sudo semanage port -l | grep {端口}` 确认端口是否已被定义。
+</Aside>
+
+### 2.3 验证配置
+
+```bash
+sudo semanage port -l | grep ssh
+```
+
+输出示例：
+
+```text
+ssh_port_t                     tcp      {端口}, 22
+```
+
+### 2.4 删除端口标签（如需回滚）
+
+```bash
+sudo semanage port -d -t ssh_port_t -p tcp {端口}
+```
+
+### 2.5 关联步骤提醒
+
+SELinux 端口标签只是其中一环，修改 SSH 端口还需同步：
+
+1. 编辑 `/etc/ssh/sshd_config`，设置 `Port {端口}`
+2. 防火墙放行：`sudo firewall-cmd --permanent --add-port={端口}/tcp && sudo firewall-cmd --reload`
+3. 重启 SSH：`sudo systemctl restart sshd`
+4. 若启用了 `selinux` 布尔值限制，确认 `sudo setsebool -P sshd_port_t {端口}` 不适用时以 `semanage` 结果为准
+
+---
+
+## 3. 速查表
+
+| 操作 | 命令 |
+|---|---|
+| 查找命令所属包 | `dnf provides /usr/sbin/semanage` |
+| 安装工具 | `dnf install -y policycoreutils-python-utils` |
+| 查看 SSH 端口标签 | `semanage port -l \| grep ssh` |
+| 添加端口 | `semanage port -a -t ssh_port_t -p tcp {端口}` |
+| 修改已有端口 | `semanage port -m -t ssh_port_t -p tcp {端口}` |
+| 删除端口 | `semanage port -d -t ssh_port_t -p tcp {端口}` |
