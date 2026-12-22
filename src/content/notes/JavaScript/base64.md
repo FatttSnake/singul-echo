@@ -31,7 +31,7 @@ new TextDecoder().decode(Uint8Array.from(atob('5L2g5aW9eHh4eA=='), c => c.charCo
 
 ## string ↔ base64 (Node.js)
 
-```node
+```javascript
 Buffer.from('你好xxxx').toString('base64')  // '5L2g5aW9eHh4eA=='
 Buffer.from('5L2g5aW9eHh4eA==', 'base64').toString()  // '你好xxxx'
 ```
