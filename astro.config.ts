@@ -1,5 +1,6 @@
 import { rehypeHeadingIds } from '@astrojs/markdown-remark'
 import react from '@astrojs/react'
+import mermaid from 'astro-mermaid'
 import AstroPureIntegration from 'astro-pure'
 import { defineConfig, fontProviders, svgoOptimizer } from 'astro/config'
 import rehypeKatex from 'rehype-katex'
@@ -44,6 +45,7 @@ export default defineConfig({
         // sitemap(),
         // mdx(),
         AstroPureIntegration(config),
+        mermaid({ theme: 'forest', enableLog: false }),
         react(),
         AutoImport({
             // targets to transform
