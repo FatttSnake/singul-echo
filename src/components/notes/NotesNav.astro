@@ -73,13 +73,16 @@ const { class: className, title = '笔记', ...props } = Astro.props
 
         constructor() {
             super()
-            this.link = window.location.pathname
+            const pathname = window.location.pathname
+            this.link = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname
         }
 
         connectedCallback() {
             const links = this.querySelectorAll('a')
             links.forEach((link) => {
-                if (link.getAttribute('href') === decodeURIComponent(this.link)) {
+                const href = link.getAttribute('href') ?? ''
+                const normalizedHref = href.length > 1 ? href.replace(/\/+$/, '') : href
+                if (normalizedHref === decodeURIComponent(this.link)) {
                     link.parentElement?.classList.add('notes-hl')
                 }
             })
