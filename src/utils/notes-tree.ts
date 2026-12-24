@@ -95,9 +95,6 @@ const sortNodes = (nodes: TreeNode[]): TreeNode[] => {
     for (const n of nodes) {
         if (n.type === 'folder') {
             n.children = sortNodes(n.children)
-            if (n.children.length) {
-                n.order = Math.min(...n.children.map((c) => c.order))
-            }
         }
     }
 
@@ -112,7 +109,14 @@ const sortNodes = (nodes: TreeNode[]): TreeNode[] => {
         const at = a.type === 'note' ? a.title : pretty(a.name)
         const bt = b.type === 'note' ? b.title : pretty(b.name)
 
-        return at.localeCompare(bt, 'zh-Hans-CN')
+        // Directories prefixed with `~` (such as `~Miscellaneous`) are always listed last.
+        const aLast = at.startsWith('~')
+        const bLast = bt.startsWith('~')
+        if (aLast !== bLast) {
+            return aLast ? 1 : -1
+        }
+
+        return at.replace(/^~+/, '').localeCompare(bt.replace(/^~+/, ''), 'zh-Hans-CN')
     })
 }
 
