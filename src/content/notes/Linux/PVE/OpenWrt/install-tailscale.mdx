@@ -1,0 +1,83 @@
+---
+title: 'OpenWrt 安装 Tailscale'
+---
+
+import {Aside} from 'astro-pure/user'
+
+<Aside type="tip" title="说明">
+    将 OpenWrt 接入 Tailscale 网络后，可以将局域网内设备的端口转发到 Tailscale，做到既不完整暴露局域网中的目标设备，又能通过 Tailscale 网络中的 OpenWrt 设备 + 端口访问局域网设备。
+</Aside>
+
+<Aside type="tip" title="参考">
+    - [[OpenWrt Wiki] Tailscale](https://openwrt.org/docs/guide-user/services/vpn/tailscale/start)
+</Aside>
+
+## 1. 安装 Tailscale
+
+OpenWrt 版本 >= 25.12：
+
+```bash
+apk add luci-app-tailscale-community
+```
+
+OpenWrt 版本 < 25.12：
+
+```bash
+opkg install luci-app-tailscale-community
+```
+
+## 2. 登录 Tailscale
+
+点击 `Login` 按钮登录。
+
+![Tailscale 登录](./assets/install-tailscale-01-login.png)
+
+## 3. 配置防火墙
+
+### 3.1 自动配置
+
+在 `Tailscale` 应用 -> Settings -> General Settings 中，点击 `Auto Configure Firewall` 按钮自动配置防火墙。
+
+![自动配置防火墙](./assets/install-tailscale-02-auto-firewall.png)
+
+### 3.2 手动配置
+
+#### 3.2.1 添加 `tailscale` 接口
+
+![添加 tailscale 接口](./assets/install-tailscale-03-add-interface.png)
+
+#### 3.2.2 配置 `tailscale` 接口
+
+**General Settings**
+
+![General Settings](./assets/install-tailscale-04-general.png)
+
+**Advanced Settings**
+
+![Advanced Settings](./assets/install-tailscale-05-advanced.png)
+
+**Firewall Settings**
+
+- Create / Assign firewall-zone：手动输入 `tailscale` 以创建新的区域
+
+![Firewall Settings](./assets/install-tailscale-06-firewall-zone.png)
+
+**DHCP Server**
+
+![DHCP Server](./assets/install-tailscale-07-dhcp.png)
+
+#### 3.2.3 修改防火墙配置
+
+| 配置项 | 值 |
+|---|---|
+| Name | `tailscale` |
+| Input | `accept` |
+| Output | `accept` |
+| Intra zone forward | `accept` |
+| IPv4 Masquerading | 勾选 |
+| MSS clamping | 勾选 |
+| Covered networks | `tailscale` |
+| Allow forward to destination zones | `lan` |
+| Allow forward from source zones | `lan` |
+
+![防火墙配置](./assets/install-tailscale-08-firewall-config.png)

@@ -1,0 +1,375 @@
+---
+title: 'Proxmox VE 9 (PVE 9) 安装教程'
+---
+
+import {Aside} from 'astro-pure/user'
+
+<Aside type="tip" title="相关链接">
+    - [Proxmox VE ISO 下载](https://www.proxmox.com/en/downloads/proxmox-virtual-environment/iso)
+    - [Proxmox VE 官方文档](https://pve.proxmox.com/wiki/Main_Page)
+    - [balenaEtcher 启动盘制作工具](https://etcher.balena.io/)
+</Aside>
+
+## 1. PVE 9 新特性
+
+- **系统底层**：基于 Debian 13 "Trixie"
+- **ZFS 在线扩容**：RAIDZ 池可在线添加设备扩容
+- **存储快照**：厚置备 LVM 共享存储（iSCSI、光纤通道 SAN）支持快照
+- **安全增强**：LXC 容器默认以非特权模式创建
+- **HA 规则**：新增资源到节点、资源到资源的亲和性规则
+- **SDN Fabric**：支持 OpenFabric 与 OSPF，便于 Spine-Leaf 架构和 EVPN 部署
+- **移动端 Web 界面**：基于 Rust/Yew 重构，体验更流畅
+- **软件源**：变更为原生的 DEB822 格式
+
+## 2. 安装前准备
+
+| 项目 | 要求 / 说明 |
+|---|---|
+| 设备 | 支持虚拟化（Intel VT-x / AMD-V / SVM）的 64 位设备 |
+| U 盘 | 4 GB 及以上，用于制作启动盘（写入会清空数据） |
+| 启动盘工具 | [balenaEtcher](https://etcher.balena.io/) |
+| 安装镜像 | [Proxmox VE ISO](https://www.proxmox.com/en/downloads/proxmox-virtual-environment/iso) |
+| 网络 | 设备需接入局域网，安装时默认通过 DHCP 获取 IP |
+
+## 3. 安装 PVE
+
+### 3.1 写入启动盘
+
+使用 balenaEtcher 将下载的安装镜像写入 U 盘。
+
+### 3.2 从 U 盘启动
+
+将设备接入局域网并插入 U 盘，开机进入 BIOS 设置从 U 盘启动，然后在引导菜单中选择 `Install Proxmox VE (Graphical)`。
+
+![选择 Install Proxmox VE (Graphical)](./assets/pve9-install-01-boot-menu.png)
+
+<Aside type="caution" title="虚拟化未开启">
+    如果出现 `No Support for hardware-accelerated KVM virtualization detected. Check BIOS settings for Intel VT / AMD-V / SVM.` 提示，说明 BIOS 中虚拟化未正确启用，请进入 BIOS 开启对应选项后重新安装。
+</Aside>
+
+![KVM 虚拟化未开启提示](./assets/pve9-install-02-kvm-warning.png)
+
+### 3.3 同意协议并选择目标磁盘
+
+1. 点击 `I agree` 同意协议。
+
+   ![许可协议](./assets/pve9-install-03-eula.png)
+
+2. 选择安装目标磁盘。有特殊需求时可点击 `Options` 按钮调整文件系统、磁盘布局等配置。
+
+   <Aside type="caution">
+       安装过程会清空目标磁盘上的所有数据，请确认已备份重要数据。
+   </Aside>
+
+   ![选择目标磁盘](./assets/pve9-install-04-target-disk.png)
+
+### 3.4 配置系统
+
+1. 选择时区和键盘布局。
+
+   ![配置时区和键盘](./assets/pve9-install-05-timezone-keyboard.png)
+
+2. 设置 `root` 密码和邮箱。
+
+   ![配置 root 密码和邮箱](./assets/pve9-install-06-root-password.png)
+
+3. 配置网络。默认通过 DHCP 自动获取地址，后续通过该地址访问 PVE Web UI。
+
+   <Aside type="tip">
+       Hostname 第一个 `.` 前的内容会作为主机名，请确保地址可被局域网内的设备访问。
+   </Aside>
+
+   ![配置网络](./assets/pve9-install-07-network.png)
+
+### 3.5 确认并开始安装
+
+确认所有配置无误后点击 `Install` 按钮开始安装。
+
+![确认安装配置](./assets/pve9-install-08-confirm.png)
+
+等待安装完成并自动重启。
+
+![正在安装](./assets/pve9-install-09-installing.png)
+
+重启后显示登录控制台即表示安装成功，请记录控制台中显示的访问地址。
+
+![安装完成后的控制台](./assets/pve9-install-10-console.png)
+
+## 4. 首次登录 Web UI
+
+1. 使用另一台与 PVE 处于同一网络的电脑或移动设备，在浏览器中打开 PVE 控制台显示的地址（默认端口为 `8006`，即 `https://{IP 地址}:8006`）。
+
+   ![PVE 控制台显示的访问地址](./assets/pve9-install-11-access-url.png)
+
+2. 首次访问会提示 SSL 证书错误，因为 PVE 默认使用自签名证书。
+
+   <Aside type="caution">
+       点击 `Advanced`，再点击 `Continue to {IP 地址} (unsafe)` 即可继续访问（请确认访问的 IP 属于你的 PVE 设备）。
+   </Aside>
+
+   ![SSL 证书警告](./assets/pve9-install-12-ssl-warning.png)
+
+3. 输入用户名 `root` 和安装时设置的密码登录。
+
+   ![登录页面](./assets/pve9-install-13-login.png)
+
+4. 登录后可能弹出“无有效订阅”提示，忽略即可。
+
+   <Aside type="note" title="移除订阅提示（可选）">
+       在节点控制台或 SSH 中以 `root` 执行以下命令，移除订阅弹窗并重启 `pveproxy` 服务。注意 PVE 更新后可能需要重新执行。
+   </Aside>
+
+   ```bash
+   sed -Ezi.bak "s/(Ext.Msg.show\(\{\s+title: gettext\('No valid sub)/void\(\{ \/\/\1/g" /usr/share/javascript/proxmox-widget-toolkit/proxmoxlib.js && systemctl restart pveproxy.service
+   ```
+
+   ![无有效订阅提示](./assets/pve9-install-14-subscription.png)
+
+## 5. 软件源配置（推荐）
+
+PVE 9 的软件源变更为 DEB822 格式（`.sources` 文件）。以下配置均以 `root` 身份在 PVE 节点上执行。
+
+### 5.1 移除企业源
+
+编辑 `/etc/apt/sources.list.d/pve-enterprise.sources`，注释掉所有内容，或直接删除该文件：
+
+```text
+# Types: deb
+# URIs: https://enterprise.proxmox.com/debian/pve
+# Suites: trixie
+# Components: pve-enterprise
+# Signed-By: /usr/share/keyrings/proxmox-archive-keyring.gpg
+```
+
+### 5.2 替换 Debian 软件源
+
+编辑 `/etc/apt/sources.list.d/debian.sources`，替换为清华镜像源：
+
+```text
+Types: deb
+URIs: https://mirrors.tuna.tsinghua.edu.cn/debian
+Suites: trixie trixie-updates trixie-backports
+Components: main contrib non-free non-free-firmware
+Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg
+
+# 默认注释了源码镜像以提高 apt update 速度，如有需要可自行取消注释
+# Types: deb-src
+# URIs: https://mirrors.tuna.tsinghua.edu.cn/debian
+# Suites: trixie trixie-updates trixie-backports
+# Components: main contrib non-free non-free-firmware
+# Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg
+
+# 以下安全更新软件源为官方源配置
+Types: deb
+URIs: https://security.debian.org/debian-security
+Suites: trixie-security
+Components: main contrib non-free non-free-firmware
+Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg
+
+# Types: deb-src
+# URIs: https://security.debian.org/debian-security
+# Suites: trixie-security
+# Components: main contrib non-free non-free-firmware
+# Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg
+```
+
+### 5.3 替换 Ceph 源
+
+编辑 `/etc/apt/sources.list.d/ceph.sources`：
+
+```text
+Types: deb
+URIs: https://mirrors.tuna.tsinghua.edu.cn/proxmox/debian/ceph-squid
+Suites: trixie
+Components: no-subscription
+Signed-By: /usr/share/keyrings/proxmox-archive-keyring.gpg
+```
+
+<Aside>
+    仅在部署 Ceph 集群时才需要 Ceph 源，单节点场景可忽略本节。
+</Aside>
+
+### 5.4 新增无订阅源
+
+创建并编辑 `/etc/apt/sources.list.d/pve-no-subscription.sources`：
+
+```text
+Types: deb
+URIs: https://mirrors.tuna.tsinghua.edu.cn/proxmox/debian/pve
+Suites: trixie
+Components: pve-no-subscription
+Signed-By: /usr/share/keyrings/proxmox-archive-keyring.gpg
+```
+
+### 5.5 更新软件包
+
+```bash
+apt update
+apt full-upgrade -y
+```
+
+### 5.6 加速 CT Templates 下载
+
+将 CT Templates 的下载源替换为清华镜像：
+
+```bash
+cp /usr/share/perl5/PVE/APLInfo.pm /usr/share/perl5/PVE/APLInfo.pm_back
+sed -i 's|http://download.proxmox.com|https://mirrors.tuna.tsinghua.edu.cn/proxmox|g' /usr/share/perl5/PVE/APLInfo.pm
+```
+
+<Aside>
+    如需恢复默认源，将备份文件移回即可：`mv /usr/share/perl5/PVE/APLInfo.pm_back /usr/share/perl5/PVE/APLInfo.pm`。PVE 升级后该文件可能被覆盖，需要重新执行。
+</Aside>
+
+## 6. 可选配置
+
+以下配置可按需选择。
+
+### 6.1 合并磁盘分区
+
+<Aside>
+    PVE 安装时默认将硬盘分成两个分区：`local` 存放备份和镜像，`local-lvm` 存放虚拟机数据。如果系统盘空间不足，容易出现一个快用满、另一个还空着的情况，此时可以将两者合并。
+</Aside>
+
+<Aside type="caution">
+    删除 `local-lvm` 会丢失其中已有的虚拟机和容器数据，请先迁移或备份，或在创建虚拟机前完成此操作。
+</Aside>
+
+1. 删除 `local-lvm` 对应的逻辑卷：
+
+   ```bash
+   lvremove /dev/pve/data
+   ```
+
+2. 扩容 `local` 所在的根逻辑卷：
+
+   ```bash
+   lvextend -l +100%FREE /dev/pve/root
+   ```
+
+3. 扩展文件系统：
+
+   ```bash
+   resize2fs /dev/pve/root
+   ```
+
+4. 在 Web UI 中移除 `local-lvm` 存储。
+
+   ![移除 local-lvm](./assets/pve9-install-15-remove-local-lvm.png)
+
+5. 编辑 `local` 存储，在 `Content` 中选择所有需要的内容类型。
+
+   ![编辑 local 存储](./assets/pve9-install-16-edit-local.png)
+
+6. 查看 `local` 概览，确认空间已正确分配。
+
+   ![确认 local 空间分配](./assets/pve9-install-17-local-overview.png)
+
+### 6.2 创建最小权限用户
+
+<Aside>
+    个人使用可直接使用 `root` 账户，避免权限问题。若遵循最小权限原则，可以创建一个无法修改系统配置、但能满足日常使用的账户。
+</Aside>
+
+1. 创建 Linux 用户（需使用 `-s` 指定 Shell，否则默认使用 `/bin/sh`）：
+
+   ```bash
+   useradd -m -s /bin/bash {用户名}
+   ```
+
+2. 设置密码：
+
+   ```bash
+   passwd {用户名}
+   ```
+
+3. 安装 `sudo` 并授予权限：
+
+   ```bash
+   apt install -y sudo
+   usermod -aG sudo {用户名}
+   ```
+
+4. 在 Web UI 的 `Datacenter -> Permissions -> Users` 中添加用户：用户名与刚才创建的 Linux 用户一致，Realm 选择 `Linux PAM`。
+
+   ![添加用户](./assets/pve9-install-18-add-user.png)
+
+5. 在 `Datacenter -> Permissions` 中授予权限。如发现权限不够，可按需调整。
+
+   ![添加权限](./assets/pve9-install-19-add-permission.png)
+
+   | Path | User | Role |
+   |---|---|---|
+   | `/nodes` | `{用户名}@pam` | `PVEAdmin` |
+   | `/sdn/zones` | `{用户名}@pam` | `PVEAdmin` |
+   | `/storage` | `{用户名}@pam` | `PVEAdmin` |
+   | `/vms` | `{用户名}@pam` | `PVEAdmin` |
+
+6. 使用该用户登录 Web UI，确认可见菜单与权限匹配即配置成功。
+
+   ![使用新用户登录](./assets/pve9-install-20-login-result.png)
+
+### 6.3 网络唤醒（WOL）
+
+1. 安装 `ethtool`：
+
+   ```bash
+   apt install -y ethtool
+   ```
+
+2. 查看网卡名称：
+
+   ```bash
+   ip a
+   ```
+
+3. 查看网卡是否支持 WOL 以及当前状态：
+
+   ```bash
+   ethtool {网卡名称}
+   ```
+
+   关注输出中的以下几行：
+
+   ```text
+   Supports Wake-on: pumbg
+   Wake-on: g
+   Link detected: yes
+   ```
+
+   - `Supports Wake-on` 包含 `g` 表示网卡支持 WOL（值为 `d` 表示不支持）。
+   - `Wake-on: g` 表示已开启 WOL（值为 `d` 表示未开启）。
+
+4. 开启 WOL：
+
+   ```bash
+   ethtool -s {网卡名称} wol g
+   ```
+
+5. 配置开机自动生效。以上配置重启后会失效，需要创建 systemd 服务持久化。
+
+   创建并编辑 `/etc/systemd/system/wol.service`：
+
+   ```ini
+   [Unit]
+   Description=Wake-on-LAN for {网卡名称}
+   After=network.target
+
+   [Service]
+   Type=oneshot
+   ExecStart=/usr/sbin/ethtool -s {网卡名称} wol g
+
+   [Install]
+   WantedBy=multi-user.target
+   ```
+
+   启用服务：
+
+   ```bash
+   systemctl daemon-reload
+   systemctl enable --now wol.service
+   ```
+
+<Aside type="tip">
+    部分主板需要在 BIOS/UEFI 中开启 Wake-on-LAN 相关选项（如 Power On By PCI-E），且设备关机后需保持网卡供电（部分网卡需开启以太网唤醒）。可从局域网内其他设备使用 `wakeonlan {MAC 地址}` 测试。
+</Aside>

@@ -1,0 +1,112 @@
+---
+title: 'OpenWrt 安装 Passwall 2'
+---
+
+import {Aside} from 'astro-pure/user'
+
+<Aside type="note">
+    Passwall 2 及依赖来自第三方软件源，安装前请确认已了解其来源与安全性。
+</Aside>
+
+## 1. 使用 APK 安装（OpenWrt >= 25.12）
+
+### 1.1 添加密钥
+
+```bash
+wget -O /etc/apk/keys/openwrt-passwall-build.pem \
+  https://master.dl.sourceforge.net/project/openwrt-passwall-build/apk.pub
+```
+
+### 1.2 添加仓库
+
+正式版：
+
+```bash
+read release arch << EOF
+$(. /etc/openwrt_release ; echo ${DISTRIB_RELEASE%.*} $DISTRIB_ARCH)
+EOF
+for feed in passwall_luci passwall_packages passwall2; do
+  echo "https://master.dl.sourceforge.net/project/openwrt-passwall-build/releases/packages-$release/$arch/$feed/packages.adb" >> /etc/apk/repositories.d/customfeeds.list
+done
+```
+
+快照版：
+
+```bash
+read arch << EOF
+$(. /etc/openwrt_release ; echo $DISTRIB_ARCH)
+EOF
+for feed in passwall_luci passwall_packages passwall2; do
+  echo "https://master.dl.sourceforge.net/project/openwrt-passwall-build/snapshots/packages/$arch/$feed/packages.adb" >> /etc/apk/repositories.d/customfeeds.list
+done
+```
+
+### 1.3 安装应用
+
+```bash
+apk update
+apk add luci-app-passwall2 chinadns-ng tcping geoview
+```
+
+## 2. 使用 OPKG 安装（OpenWrt < 25.12）
+
+### 2.1 添加密钥
+
+```bash
+wget -O ipk.pub https://master.dl.sourceforge.net/project/openwrt-passwall-build/ipk.pub
+opkg-key add ipk.pub
+```
+
+### 2.2 添加仓库
+
+```bash
+read release arch << EOF
+$(. /etc/openwrt_release ; echo ${DISTRIB_RELEASE%.*} $DISTRIB_ARCH)
+EOF
+for feed in passwall_luci passwall_packages passwall2; do
+  echo "src/gz $feed https://master.dl.sourceforge.net/project/openwrt-passwall-build/releases/packages-$release/$arch/$feed" >> /etc/opkg/customfeeds.conf
+done
+```
+
+### 2.3 安装应用
+
+```bash
+opkg update
+opkg install luci-app-passwall2 chinadns-ng tcping geoview
+```
+
+## 3. SourceForge 镜像
+
+<Aside type="tip">
+    如果 `master.dl.sourceforge.net` 下载缓慢，可将主机名前缀替换为下表任意镜像代码，例如 `https://cfhcable.dl.sourceforge.net/project/...`。
+</Aside>
+
+| 镜像 | 位置 | 镜像代码 |
+|---|---|---|
+| AltusHost | 保加利亚 索菲亚 | `altushost-bul` |
+| AltusHost | 荷兰 北荷兰省 | `altushost-net` |
+| AltusHost | 瑞典 斯德哥尔摩 | `altushost-swe` |
+| Cfhcable | 美国 坦帕 | `cfhcable` |
+| Cytranet | 美国 达拉斯 | `cytranet-dal` |
+| DEAC | 荷兰 阿姆斯特丹 | `deac-ams` |
+| Delska | 德国 法兰克福 | `deac-fra` |
+| Delska | 拉脱维亚 里加 | `deac-riga` |
+| Excell Media | 印度 海得拉巴 | `excellmedia` |
+| Fly Life Ecuador | 厄瓜多尔 | `flylife` |
+| Gigenet | 美国 费耶特维尔 | `gigenet` |
+| IX Australia | 澳大利亚 布里斯班 | `ixpeering` |
+| NetActuate | 美国 北卡罗来纳州 达勒姆 | `netactuate` |
+| NetIX | 保加利亚 | `netix` |
+| OnboardCloud | 新加坡 | `onboardcloud` |
+| PhoenixNAP | 美国 亚利桑那州 凤凰城 | `phoenixnap` |
+| Pilotfiber | 美国 纽约 | `pilotfiber` |
+| Psychz | 美国 布鲁克林 | `psychz` |
+| SourceForge | 法国 | `sf-eu-introserv-1` |
+| SourceForge | 法国 | `sf-eu-introserv-3` |
+| SourceForge | 美国 | `sf-west-interserver-1` |
+| SourceForge | 美国 | `sf-west-interserver-2` |
+| SiTSA | 阿根廷 维拉玛丽亚 | `sitsa` |
+| TWDS | 台湾 台北市 | `twds` |
+| UNLIMITED.RS | 塞尔维亚 贝尔格莱德 | `unlimited` |
+| YeR | 阿塞拜疆 | `yer` |
+| Zenlayer | 中国 香港 | `zenlayer` |

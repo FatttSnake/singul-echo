@@ -1,0 +1,284 @@
+---
+title: 'PVE 9 安装 OpenWrt 教程'
+---
+
+import {Aside} from 'astro-pure/user'
+
+<Aside type="tip" title="相关链接">
+    - [OpenWrt Firmware Selector](https://firmware-selector.openwrt.org/)
+    - [OpenWrt 分区和文件系统扩容](./openwrt/expand-root)
+    - [PVE 9 安装教程](./pve9-install)
+</Aside>
+
+## 1. 下载 OpenWrt 镜像
+
+### 1.1 打开 Firmware Selector
+
+访问 [OpenWrt Firmware Selector](https://firmware-selector.openwrt.org/)。
+
+### 1.2 选择与平台匹配的设备
+
+这里以 `x86_64` 为例。
+
+![OpenWrt Firmware Selector 选择 x86_64 平台](./assets/pve9-openwrt-install-01-firmware-selector.png)
+
+### 1.3 选择合适的镜像
+
+<Aside type="note" title="参考">
+    了解不同文件类型固件的区别：[OpenWrt 不同文件类型固件的区别](https://www.right.com.cn/forum/thread-8456136-1-1.html)
+</Aside>
+
+#### 1.3.1 文件命名格式
+
+一般格式：`openwrt-版本号-平台-子目标-[设备名]-[文件系统]-[镜像类型].[扩展名]`
+
+| 字段 | 说明 | 示例 |
+|---|---|---|
+| **openwrt** | 发行版名称 | 固定为 `openwrt` |
+| **版本号** | 固件版本 | `25.12.5` 或 `snapshot` |
+| **平台** | 硬件架构 | `x86`、`ath79`、`mediatek` 等 |
+| **子目标** | 具体硬件系列 | `64`、`generic`、`filogic` 等 |
+| **设备名** | 具体设备型号（部分镜像有） | `tplink_archer-c7-v2`、`bananapi_bpi-r3` |
+| **文件系统** | 根文件系统格式 | `ext4`（可读写）、`squashfs`（只读压缩） |
+| **镜像类型** | 用途或组合方式 | `combined`、`sysupgrade`、`factory`、`initramfs-kernel` |
+| **扩展名** | 镜像格式及压缩 | `.img`、`.img.gz`、`.bin`、`.itb` |
+
+示例：`openwrt-25.12.5-x86-64-generic-ext4-combined-efi.img.gz`
+
+- `25.12.5`：版本号
+- `x86-64`：x86 平台（64 位）
+- `generic`：通用版本，未针对特定硬件优化
+- `ext4`：根文件系统采用 **ext4** 格式，可读写，方便扩容和安装软件，适合软路由或虚拟机场景
+- `combined`：**引导分区和根文件系统已合并**在同一个镜像中，写入磁盘后即可直接启动，无需额外分区
+- `efi`：包含 **UEFI 启动支持**
+- `img.gz`：**磁盘镜像文件**，需要解压后使用
+
+#### 1.3.2 文件系统
+
+| 文件系统 | 特点 | 适用场景 |
+|---|---|---|
+| **ext4** | 与普通 Linux 一样可读写，分区扩容方便，可直接用 `gparted`、`fdisk + resize2fs` 等工具扩容 | 经常折腾、挂各种插件、需要大空间，软路由 / NAS / 虚拟机场景 |
+| **squashfs** | 只读压缩文件系统，系统区不能直接写入，只能通过 overlay 保存配置和数据；体积更小、更省空间，更新系统较快 | 空间极小的嵌入式设备，喜欢“刷机 + 恢复出厂设置”玩法 |
+
+<Aside type="tip">
+    软路由 / PC 装机建议选择 `ext4` 版本；嵌入式设备或只追求稳定可刷、空间极小时再选 `squashfs`。
+</Aside>
+
+#### 1.3.3 镜像类型
+
+| 镜像类型 | 用途 | 说明 |
+|---|---|---|
+| `factory` | 从原厂固件首次刷入 OpenWrt | 通常包含厂商特定的头部，能被原厂 Web 界面识别；设备已是 OpenWrt 时不需要 |
+| `sysupgrade` | 在已有的 OpenWrt 系统内升级 | 不包含引导头，直接替换内核和根文件系统；**不要**用它刷原厂固件，会失败 |
+| `initramfs` | 恢复、测试或多阶段安装的跳板 | 运行在内存（RAM）中的临时系统，断电即丢配置，不适合日常使用 |
+| `combined` | 引导分区与根文件系统合并 | 写入磁盘 / U 盘后即可直接启动，无需手动分区，x86 镜像即属于此类 |
+
+#### 1.3.4 扩展名
+
+- **`.img` / `.bin`**：二进制镜像文件，本质上是磁盘或闪存的“照片”。OpenWrt 中 `.img` 多用于 x86 或带引导的镜像，`.bin` 更通用，具体取决于前面的“镜像类型”
+- **`.gz`**：GNU zip 压缩。`factory` 镜像有时可被 Web 界面直接识别 `.img.gz` 并自动解压刷入；但 `combined` 这类 x86 镜像通常需要**先解压**得到 `.img` 再写入
+- **`.itb`（Image Tree Blob）**：基于设备树（FIT）的容器格式，将内核、设备树、根文件系统打包在一起，比传统 `.bin` 更灵活，通常需要**特定版本的 U-Boot** 才能引导和升级，常见于联发科 Filogic 等较新的平台
+
+## 2. 将文件解压并上传到 PVE
+
+解压下载的镜像（如 `.img.gz` → `.img`），然后在 PVE Web UI 中将镜像上传到 ISO 存储（如 `local -> ISO Images -> Upload`）。
+
+![上传 OpenWrt 镜像到 PVE](./assets/pve9-openwrt-install-02-upload-image.png)
+
+## 3. 创建虚拟机
+
+### 3.1 配置 `General`
+
+输入 `Name`，勾选 `Start at boot`（PVE 启动时自动启动该虚拟机），并记住 `VM ID`，后续会用到。
+
+![General 配置](./assets/pve9-openwrt-install-03-general.png)
+
+### 3.2 配置 `OS`
+
+勾选 `Do not use any media`，后续直接使用 OpenWrt 镜像生成磁盘，无需使用安装镜像。
+
+![OS 配置](./assets/pve9-openwrt-install-04-os.png)
+
+### 3.3 配置 `System`
+
+按需配置。如果镜像支持 UEFI，则 `BIOS` 可选择 `OVMF (UEFI)`。
+
+![System 配置](./assets/pve9-openwrt-install-05-system.png)
+
+### 3.4 配置 `Disks`
+
+删除默认创建的磁盘。
+
+![Disks 配置](./assets/pve9-openwrt-install-06-disks.png)
+
+### 3.5 配置 `CPU`
+
+按需配置。
+
+![CPU 配置](./assets/pve9-openwrt-install-07-cpu.png)
+
+### 3.6 配置 `Memory`
+
+按需配置。
+
+![Memory 配置](./assets/pve9-openwrt-install-08-memory.png)
+
+### 3.7 配置 `Network`
+
+<Aside type="note">
+    这里 OpenWrt 作为旁路由使用，直接使用 `vmbr0` 即可。如作为主路由或子路由且设备有多个物理网口，可创建多个 `vmbr` 与物理接口一一对应，再分配给该虚拟机。
+</Aside>
+
+![Network 配置](./assets/pve9-openwrt-install-09-network.png)
+
+### 3.8 确认配置
+
+确认配置正确后，点击 `Finish` 按钮创建虚拟机。
+
+![确认配置](./assets/pve9-openwrt-install-10-confirm.png)
+
+## 4. 配置虚拟机
+
+### 4.1 导入磁盘
+
+#### 4.1.1 从镜像创建磁盘
+
+```bash
+qm importdisk <VM ID> /var/lib/vz/template/iso/<img 文件名> <存储 ID>
+```
+
+- `VM ID`：上文创建虚拟机时设置的 VM ID
+- `img 文件名`：上文上传的 OpenWrt 镜像文件名
+- `存储 ID`：默认为 `local-lvm`；如果参考 [PVE 9 安装教程](./pve9-install) 合并了存储，则为 `local`
+
+在虚拟机 -> Hardware 中看到 `Unused Disk 0` 即说明成功。
+
+![导入磁盘成功](./assets/pve9-openwrt-install-11-unused-disk.png)
+
+#### 4.1.2 添加磁盘
+
+双击该磁盘，点击 `Add` 按钮将其添加到虚拟机。如果虚拟磁盘位于固态硬盘上，可勾选 `SSD emulation`。
+
+![添加磁盘](./assets/pve9-openwrt-install-12-add-disk.png)
+
+### 4.2 移除无用 CD 驱动器（可选）
+
+![移除 CD 驱动器](./assets/pve9-openwrt-install-13-remove-cdrom.png)
+
+### 4.3 虚拟磁盘扩容（可选，也可后续再扩容）
+
+![虚拟磁盘扩容](./assets/pve9-openwrt-install-14-resize-disk.png)
+
+<Aside type="tip">
+    在 PVE 中扩容虚拟磁盘后，还需在 OpenWrt 内扩容分区和文件系统，参见 [OpenWrt 分区和文件系统扩容](./openwrt/expand-root)。
+</Aside>
+
+### 4.4 添加多个虚拟网口（可选）
+
+#### 4.4.1 创建网桥
+
+<Aside type="caution">
+    创建网桥需要 `/nodes/<节点名>, Sys.Modify` 权限。
+</Aside>
+
+![创建网桥](./assets/pve9-openwrt-install-15-create-bridge.png)
+
+#### 4.4.2 将网桥分配给虚拟机
+
+![将网桥分配给虚拟机](./assets/pve9-openwrt-install-16-assign-bridge.png)
+
+### 4.5 设置启动顺序
+
+在虚拟机 -> Options -> Boot Order 中，取消勾选 `net0` 的 `Enabled`，勾选 `scsi0` 的 `Enabled` 并将其拖动到首行。
+
+![设置启动顺序](./assets/pve9-openwrt-install-17-boot-order.png)
+
+### 4.6 启动虚拟机
+
+点击右上角 `Start` 按钮启动虚拟机，再点击 `Console` 查看控制台，看到 `GNU GRUB` 引导程序即说明虚拟机安装成功。
+
+![OpenWrt 启动成功](./assets/pve9-openwrt-install-18-grub.png)
+
+## 5. 配置 OpenWrt
+
+<Aside type="note">
+    OpenWrt 默认将 `br-lan` 网口设置为静态地址 `192.168.1.1/24`，需要先修改网口配置才能打开 LuCI。
+</Aside>
+
+### 5.1 进入控制台
+
+按 `Enter` 键进入控制台。
+
+![OpenWrt 控制台](./assets/pve9-openwrt-install-19-console.png)
+
+### 5.2 修改 `root` 密码
+
+该密码也是后续登录 LuCI 的密码：
+
+```bash
+passwd
+```
+
+### 5.3 配置网络
+
+#### 5.3.1 修改网络接口配置
+
+```bash
+vim /etc/config/network
+```
+
+只需修改 `lan` 接口的 IP 地址，其他可到 LuCI 修改：
+
+```text
+config interface 'lan'
+	option device 'br-lan'
+	option proto 'static'
+	list ipaddr '{内网网段内未使用的 IP 地址/掩码}'
+	option ip6assign '60'
+```
+
+#### 5.3.2 重启 OpenWrt
+
+```bash
+reboot
+```
+
+#### 5.3.3 打开 LuCI
+
+在浏览器中打开刚刚配置的 IP 地址，成功登入 OpenWrt。
+
+![OpenWrt LuCI 登录页面](./assets/pve9-openwrt-install-20-luci.png)
+
+#### 5.3.4 通过 SSH 连接
+
+```bash
+ssh root@{IP 地址}
+```
+
+### 5.4 配置网关和 DNS
+
+<Aside type="caution">
+    未配置网关时 OpenWrt 无法正常访问网络。
+</Aside>
+
+- 网关：LuCI -> Network -> Interfaces -> `lan` -> Edit -> General Settings -> IPv4 gateway 填入正确的网关（主路由器的 IP 地址）
+- DNS：LuCI -> Network -> Interfaces -> `lan` -> Edit -> Advanced Settings -> Use custom DNS servers 添加网关地址或公共 DNS
+
+### 5.5 替换软件源
+
+```bash
+sed -i 's_https\?://downloads.openwrt.org_https://mirrors.tuna.tsinghua.edu.cn/openwrt_' /etc/apk/repositories.d/distfeeds.list
+apk update
+```
+
+<Aside>
+    OpenWrt 版本 < 25.12 使用 `opkg update`。
+</Aside>
+
+### 5.6 扩容文件系统（可选）
+
+<Aside type="note">
+    如果在前文 PVE 中给该虚拟机的虚拟磁盘扩容，需要执行扩容操作，否则只能使用镜像默认磁盘空间。
+</Aside>
+
+参见 [OpenWrt 分区和文件系统扩容](./openwrt/expand-root)。

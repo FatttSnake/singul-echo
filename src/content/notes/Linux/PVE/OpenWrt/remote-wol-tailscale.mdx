@@ -1,0 +1,170 @@
+---
+title: 'OpenWrt 远程 WOL (Tailscale)'
+---
+
+import {Aside} from 'astro-pure/user'
+
+<Aside type="note" title="概述">
+    **Tailscale** 的核心作用是帮你轻松组建一个安全、高效的虚拟专用网络，把分布在不同地方的设备（如家里的电脑、公司的服务器、云主机）连接成一个可以互相直接访问的“局域网”。
+
+    **WOL（Wake-on-LAN，网络唤醒）**的核心作用是通过网络信号，远程将处于关机或休眠状态的计算机重新启动或唤醒。其工作原理：
+
+    - **待机供电**：电脑虽然关机，但主板和网卡仍保留微弱供电，使网卡保持“监听”状态
+    - **魔法数据包**：网卡收到一种特殊的网络广播包（即 “Magic Packet”，内含目标电脑的 MAC 地址）后，会识别并通知主板启动电脑
+    - 如何开启 WOL：请自行检索或咨询 AI
+</Aside>
+
+## 1. 安装 `Tailscale`
+
+参考 [OpenWrt 安装 Tailscale](./install-tailscale) 完成安装与防火墙配置。
+
+## 2. 局域网唤醒测试
+
+<Aside type="note" title="为什么直接向 IP 发送魔术包可能失败">
+    电脑开机时，路由器或交换机内部有一个“地址映射表”（ARP 缓存），记录了设备的 IP 地址和 MAC 地址的对应关系，此时向电脑 IP 发送魔术包可以正常接收；但关机一段时间后，ARP 缓存会过期，设备就不知道需要将魔术包发送到哪台设备。
+</Aside>
+
+处理方式：
+
+- **IP 与 MAC 静态绑定**：登录路由器后台，找到“IP 与 MAC 绑定”、“静态 ARP”或“地址保留”等类似功能，手动添加一条记录，把电脑网卡的 MAC 地址和固定的 IP 地址绑定。这样路由器总会把该 IP 分配给这台电脑
+- **通过【广播地址 + 目标设备 MAC 地址】发送魔术包**：下文将使用该方式
+
+### 2.1 发送 WOL 魔术包测试（建议使用另一台设备唤醒当前设备）
+
+**Windows（PowerShell）：需安装 `PSWoL` 模块**
+
+```powershell
+Send-WakeOnLan -TargetAddress {MAC 地址}
+```
+
+<Aside type="caution" title="PSWoL 加载失败">
+    若出现 `Send-WakeOnLan : The 'Send-WakeOnLan' command was found in the module 'PSWoL', but the module could not be loaded.` 错误，原因是 Windows 默认的 PowerShell 执行策略为 `Restricted`，会禁止任何第三方脚本或模块运行。可在当前会话中临时调整执行策略后重试。
+</Aside>
+
+```powershell
+Set-ExecutionPolicy RemoteSigned -Scope Process
+Send-WakeOnLan -TargetAddress {MAC 地址}
+```
+
+**Linux 或 macOS：需安装 `wakeonlan` 或 `etherwake`**
+
+```bash
+wakeonlan {MAC 地址}
+```
+
+```bash
+etherwake {MAC 地址}
+```
+
+### 2.2 验证魔术包接收
+
+可使用 [Wireshark](https://www.wireshark.org/) 验证。
+
+#### 2.2.1 选择网络接口
+
+![Wireshark 选择网络接口](./assets/remote-wol-tailscale-01-select-interface.png)
+
+#### 2.2.2 过滤 `wol`
+
+当其他设备向本设备发送魔术包时，可以看到对应记录，用于检查网络是否可达。
+
+![Wireshark 过滤 wol](./assets/remote-wol-tailscale-02-wireshark-filter.png)
+
+## 3. 转发广播的魔术包
+
+<Aside type="caution" title="为什么不能直接端口转发">
+    无法将端口 9（WOL）直接转发到广播地址：
+
+    - **iptables/NAT 不支持“单播转广播”的语义**：从外网发往 WAN 口 IP 的数据包是单播包，端口转发规则通常做 DNAT，把目标 IP 改成内网某台具体设备的 IP。当目标改成 `10.0.0.255` 这类广播地址时，很多版本的 iptables/nftables 实现无法正确处理这种“单播转广播”的转换，规则可能表面上添加成功，但实际数据包会被丢弃或无法正确发出
+    - **广播地址依赖二层转发，且需要防火墙放行**：Magic Packet 通常需要以二层广播（MAC 地址全 F）的形式发送，才能唤醒处于关机状态的网卡。即使 NAT 规则勉强把包送出去，路由器的防火墙（尤其是默认丢弃 WAN 入站流量的规则）如果没有专门放行 UDP 9 端口，包也会在到达 LAN 之前被拦截
+</Aside>
+
+可行的解决方式：使用 `socat` 工具进行流量中转。
+
+### 3.1 安装 `socat`
+
+OpenWrt 版本 >= 25.12：
+
+```bash
+apk add socat
+```
+
+OpenWrt 版本 < 25.12：
+
+```bash
+opkg install socat
+```
+
+### 3.2 测试转发
+
+#### 3.2.1 开启 `socat` 转发
+
+```bash
+socat -u -T1 UDP-LISTEN:9,fork UDP-DATAGRAM:255.255.255.255:9,broadcast
+```
+
+#### 3.2.2 发送 WOL 请求
+
+使用任意 Tailscale 子网中的设备向 OpenWrt 设备发送 WOL 请求，需同时指定 MAC 地址和 IP 地址：
+
+- MAC 地址：目标唤醒设备的 MAC 地址
+- IP 地址：Tailscale 子网中 OpenWrt 设备的 IP 地址或域名
+
+此时如果网络配置正确，会出现 **广播回环（Broadcast Loop）**：在目标设备上的 Wireshark 可以看到收到大量 WOL 魔术包且不断增加。这是因为 `socat` 发送的是广播包，会被 `socat` 自己捕获到，不断发出、捕获，形成回环。使用 `Ctrl + C` 切断 `socat` 可中止回环。
+
+### 3.3 处理广播回环（Broadcast Loop）
+
+在 Network -> Firewall -> Traffic Rules 中添加一条新规则：
+
+| 配置项 | 值 |
+|---|---|
+| Name | `Reject-WOL-Broadcast` |
+| Protocol | `UDP` |
+| Source zone | `lan` |
+| Destination zone | `Device (input)` |
+| Destination address | `255.255.255.255` |
+| Destination port | `9` |
+| Action | `reject` |
+
+<Aside type="tip">
+    如发现某个子网的广播被转发了，可自行添加对应规则。
+</Aside>
+
+![添加拒绝 WOL 广播规则](./assets/remote-wol-tailscale-03-reject-broadcast-rule.png)
+
+### 3.4 将广播转发注册成服务
+
+<Aside type="note">
+    注册成服务后，可在 System -> Startup -> Initscripts 中控制服务。
+</Aside>
+
+#### 3.4.1 创建脚本
+
+```bash
+vim /etc/init.d/wol-broadcast
+```
+
+#### 3.4.2 编辑内容
+
+```sh
+#!/bin/sh /etc/rc.common
+START=95
+STOP=10
+USE_PROCD=1
+start_service() {
+    procd_open_instance
+    procd_set_param command /usr/bin/socat -u -T1 UDP-LISTEN:9,fork UDP-DATAGRAM:255.255.255.255:9,broadcast
+    procd_set_param respawn ${respawn_threshold:-3600} ${respawn_timeout:-5} ${respawn_retry:-5}
+    procd_set_param stdout 1
+    procd_set_param stderr 1
+    procd_close_instance
+}
+```
+
+#### 3.4.3 赋予执行权限并启用
+
+```bash
+chmod +x /etc/init.d/wol-broadcast
+/etc/init.d/wol-broadcast enable
+/etc/init.d/wol-broadcast start
+```

@@ -1,0 +1,25 @@
+---
+title: 'PVE 优化'
+---
+
+import {Aside} from 'astro-pure/user'
+
+<Aside type="tip" title="相关链接">
+    - [PVE Tools Pro | Proxmox VE 一站式运维工具箱](https://pve.u3u.icu/)
+    - [PVE 安装飞牛 OS 实现 SR-IOV 核显虚拟化](https://www.bilibili.com/opus/1087480114435850275)
+</Aside>
+
+## 1. PVE Tools Pro
+
+<Aside type="caution">
+    以下为第三方工具脚本，执行前请自行审阅脚本内容并了解其作用。
+</Aside>
+
+```bash
+bash <(curl -sSL https://pve.u3u.icu/PVE-Tools.sh)
+```
+
+主要功能：
+
+- **优化界面**：显示 CPU 频率、CPU 温度、固态硬盘信息
+- **显卡虚拟化**：N100 使用 SR-IOV（需在 BIOS 中开启）

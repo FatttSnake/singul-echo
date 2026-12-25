@@ -1,0 +1,91 @@
+---
+title: 'OpenWrt 旁路由网络配置'
+---
+
+import {Aside} from 'astro-pure/user'
+
+<Aside type="note">
+    以下配置适用于 OpenWrt 作为旁路由使用的场景。
+</Aside>
+
+## 1. `lan` 接口配置
+
+### 1.1 常规设置
+
+- Protocol：Static address
+- IPv4 address：内网未使用的任意 IP 地址
+- IPv4 gateway：内网网关，通常是主路由器 IP 地址
+
+![lan 常规设置](./assets/bypass-router-network-01-lan-general.png)
+
+### 1.2 高级设置
+
+- Use custom DNS servers：可设置网关或公共 DNS
+- Delegate IPv6 prefixes：取消勾选
+- IPv6 assignment length：disabled
+
+![lan 高级设置](./assets/bypass-router-network-02-lan-advanced.png)
+
+### 1.3 Firewall Settings
+
+按需配置。
+
+![lan 防火墙设置](./assets/bypass-router-network-03-lan-firewall.png)
+
+### 1.4 DHCP Server
+
+#### 1.4.1 General Setup
+
+- Ignore interface：勾选
+- Dynamic DHCP：取消勾选
+
+![DHCP General Setup](./assets/bypass-router-network-04-dhcp-general.png)
+
+#### 1.4.2 IPv4 Settings
+
+- DHCPv4 Service：disabled
+
+![DHCP IPv4 Settings](./assets/bypass-router-network-05-dhcp-ipv4.png)
+
+#### 1.4.3 IPv6 Settings
+
+- RA-Service：disabled
+- DHCPv6-Service：disabled
+
+![DHCP IPv6 Settings](./assets/bypass-router-network-06-dhcp-ipv6.png)
+
+## 2. `lan6` 接口配置
+
+### 2.1 新增接口
+
+点击 `Add new interface...` 按钮新增接口：
+
+- Name：`lan6`
+- Protocol：DHCPv6 client
+- Device：`@lan`
+
+![新增 lan6 接口](./assets/bypass-router-network-07-add-lan6.png)
+
+### 2.2 接口配置
+
+#### 2.2.1 General Settings
+
+![lan6 General Settings](./assets/bypass-router-network-08-lan6-general.png)
+
+#### 2.2.2 Advanced Settings
+
+![lan6 Advanced Settings](./assets/bypass-router-network-09-lan6-advanced.png)
+
+#### 2.2.3 Firewall Settings
+
+Create / Assign firewall-zone：勾选 `lan`。
+
+![lan6 Firewall Settings](./assets/bypass-router-network-10-lan6-firewall.png)
+
+#### 2.2.4 DHCP Server
+
+![lan6 DHCP Server](./assets/bypass-router-network-11-lan6-dhcp.png)
+
+### 2.3 测试 IPv6 连通性
+
+![测试 IPv6 连通性](./assets/bypass-router-network-12-ipv6-test.png)
