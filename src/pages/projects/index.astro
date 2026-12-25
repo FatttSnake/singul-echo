@@ -6,8 +6,9 @@ import PageLayout from '@/layouts/CommonPage.astro'
 import ProjectSection from '@/components/projects/ProjectSection.astro'
 import Sponsorship from '@/components/projects/Sponsorship.astro'
 import KeyIcon from '@/assets/icons/key.svg'
-import afdianLogo from '@/assets/projects/afdian.webp'
-import kofiLogo from '@/assets/projects/kofi.png'
+
+const { default: afdianLogo } = await import('@/assets/projects/afdian.webp')
+const { default: kofiLogo } = await import('@/assets/projects/kofi.png')
 
 const headings = [
     { depth: 2, slug: 'api-management', text: 'API Management' },
